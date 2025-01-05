@@ -5,9 +5,6 @@ import mne
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
-from moabb.datasets.base import BaseDataset
-from moabb import benchmark
-from moabb.analysis.plotting import score_plot
 import yaml
 
 
@@ -531,7 +528,6 @@ class CombinedDataset(BaseDataset):
                 f"sub-{str(subject).zfill(3)}/eeg/sub-{str(subject).zfill(3)}_task-{task}_eeg.vhdr"
             )
         ]
-
 
 
 
