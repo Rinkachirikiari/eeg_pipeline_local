@@ -5,7 +5,9 @@ from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import train_test_split
 from pipeline.train import EEGModelTrainer
 import mne
-import config  # Import hyperparameters from config.py
+import config
+import utils 
+from utils.plot_utils import plot_training_curves
 import matplotlib.pyplot as plt
 
 class WithinSession:
@@ -155,22 +157,7 @@ class WithinSession:
 
         print(f"Results saved for {session_name} in {session_folder}")
 
-    def plot_training_curves(self, session_name, train_losses, valid_losses):
-        """
-        Saves loss curves for training and validation.
-
-        Args:
-            session_name: Name of the session.
-            train_losses: List of training losses per epoch.
-            valid_losses: List of validation losses per epoch.
-        """
-        plt.figure()
-        plt.plot(train_losses, label='Train Loss')
-        plt.plot(valid_losses, label='Validation Loss')
-        plt.title(f'Loss Curves for {session_name}')
-        plt.legend()
-        plt.savefig(os.path.join(self.results_path, session_name, f"{session_name}_loss_curves.png"))
-        plt.close()
+    
 
     def run(self, session_names=None):
         """
@@ -216,7 +203,7 @@ class WithinSession:
 
             # Save results and loss curves
             self.save_results(session_name, accuracy_test, trained_model.state_dict())
-            self.plot_training_curves(session_name, train_losses, valid_losses)
+            plot_training_curves(self.results_path ,session_name, train_losses, valid_losses)
 
         # Display average accuracy across sessions
         if accuracies:
