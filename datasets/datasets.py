@@ -400,7 +400,7 @@ class CombinedDataset(BaseDataset):
             subject_list_mcgill = [f"mcgill_{s}" for s in range(3, 48) if s not in [10, 35]]
         
         if subject_list_laval is None:
-            subject_list_laval = [f"laval_{s}" for s in range(2, 39) if s not in [18, 20, 29, 36]]
+            subject_list_laval = [f"laval_{s}" for s in range(2, 74 + 1) if s not in [18, 20, 29, 36, 49, 54, 63, 71]]
         
         self.subject_mapping = {i: subj for i, subj in enumerate(subject_list_mcgill + subject_list_laval)}
 
@@ -467,7 +467,7 @@ class CombinedDataset(BaseDataset):
             raw = mne.io.read_raw_brainvision(
                 file_path_list,
                 eog=["VEOG", "HEOG"],
-                misc=["audio_rating", "pain_rating", "stim", "rating", "temp"],
+                misc=["audio_rating", "pain_rating", "stim", "rating", "temp", "ECG", "GSR"],
             )
 
             events = mne.make_fixed_length_events(
