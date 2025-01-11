@@ -9,6 +9,7 @@ import config
 import utils 
 from utils.plot_utils import plot_training_curves
 from utils.save_utils import save_results
+from utils.data_utils import map_labels, eeg_to_tensor, load_session_files, prepare_dataloaders, evaluate_test_set
 import matplotlib.pyplot as plt
 
 class WithinSession:
@@ -41,107 +42,11 @@ class WithinSession:
 
         # Create results folder if it does not exist
         os.makedirs(self.results_path, exist_ok=True)
+   
 
-    def _map_labels(self, labels):
-        """
-        Maps original labels to corresponding values.
-        """
-        return torch.tensor([self.label_mapping[label.item()] for label in labels], dtype=torch.long)
-
-    def _eeg_to_tensor(self, epochs):
-        """
-        Converts MNE Epochs data into PyTorch tensors.
-
-        Args:
-            epochs: MNE Epochs object containing EEG data.
-
-        Returns:
-            Tuple of tensors (X, y) representing data and labels.
-        """
-        X = epochs.get_data()  # Shape: (n_epochs, n_channels, n_timepoints)
-        y = epochs.events[:, -1]  # Labels are in the last column of events
-        X = torch.tensor(X, dtype=torch.float32)
-        y = torch.tensor(y, dtype=torch.long)
-        return X, y
-
-    def _load_session_files(self, session_folder):
-        """
-        Loads session files (session 0 for training, session 1 for testing).
-
-        Args:
-            session_folder: Path to the session folder.
-
-        Returns:
-            Tensors for training and testing data (X_train, y_train, X_test, y_test).
-        """
-        participant_name = os.path.basename(session_folder)
-        session_0_path = os.path.join(session_folder, f'{participant_name}_session_0_epo.fif')
-        session_1_path = os.path.join(session_folder, f'{participant_name}_session_1_epo.fif')
-
-        if not os.path.exists(session_0_path) or not os.path.exists(session_1_path):
-            raise FileNotFoundError(f"Session 0 or 1 files are missing for {participant_name} in {session_folder}")
-
-        session_0 = mne.read_epochs(session_0_path, preload=True)
-        session_1 = mne.read_epochs(session_1_path, preload=True)
-
-        X_train, y_train = self._eeg_to_tensor(session_0)
-        X_test, y_test = self._eeg_to_tensor(session_1)
-
-        return X_train, y_train, X_test, y_test
-
-    def _prepare_dataloaders(self, X_train, y_train, X_valid, y_valid):
-        """
-        Prepares DataLoaders for training and validation.
-
-        Args:
-            X_train, y_train: Training data and labels.
-            X_valid, y_valid: Validation data and labels.
-
-        Returns:
-            train_loader and valid_loader for batch processing.
-        """
-        y_train = self._map_labels(y_train)
-        y_valid = self._map_labels(y_valid)
-
-        train_dataset = torch.utils.data.TensorDataset(X_train, y_train)
-        valid_dataset = torch.utils.data.TensorDataset(X_valid, y_valid)
-        train_loader = torch.utils.data.DataLoader(train_dataset, batch_size=self.batch_size, shuffle=True, pin_memory=True)
-        valid_loader = torch.utils.data.DataLoader(valid_dataset, batch_size=self.batch_size, shuffle=False, pin_memory=True)
-        return train_loader, valid_loader
-
-    def _evaluate_test_set(self, model, X_test, y_test):
-        """
-        Evaluates the model on the test set.
-
-        Args:
-            model: The trained model.
-            X_test, y_test: Test data and labels.
-
-        Returns:
-            Test accuracy and predicted labels.
-        """
-        y_test = self._map_labels(y_test)
-        X_test_tensor = X_test.to(self.device)
-
-        with torch.no_grad():
-            y_pred_test = model(X_test_tensor).argmax(axis=1).cpu().numpy()
-
-        accuracy_test = accuracy_score(y_test.cpu().numpy(), y_pred_test)
-        return accuracy_test, y_test.cpu().numpy(), y_pred_test
-
-
-    
 
     def run(self, session_names=None):
-        """
-        Runs training and evaluation for one or more sessions.
-
-        Args:
-            session_names: List of session folder names or a single session name.
         
-        Returns:
-            Dictionary with test accuracies for each session.
-        """
         if session_names is None:
             session_names = self._get_available_subjects()
         elif isinstance(session_names, str):
@@ -156,10 +61,19 @@ class WithinSession:
                 print(f"The folder {session_folder} does not exist. Skipped.")
                 continue
 
-            X_train, y_train, X_test, y_test = self._load_session_files(session_folder)
-            X_train, X_valid, y_train, y_valid = train_test_split(X_train, y_train, test_size=self.valid_size, random_state=self.random_state)
-            train_loader, valid_loader = self._prepare_dataloaders(X_train, y_train, X_valid, y_valid)
+            # Load session files
+            X_train, y_train, X_test, y_test = load_session_files(session_folder, self.label_mapping)
 
+            # Split training and validation sets
+            X_train, X_valid, y_train, y_valid = train_test_split(X_train, y_train, test_size=self.valid_size, random_state=self.random_state)
+            print(f"Unique labels in training set: {torch.unique(y_train)}")
+            print(f"Unique labels in validation set: {torch.unique(y_valid)}")
+            print(f"Unique labels in test set: {torch.unique(y_test)}")
+
+            # Prepare DataLoaders
+            train_loader, valid_loader = prepare_dataloaders(X_train, y_train, X_valid, y_valid, self.batch_size)
+
+            # Train the model
             trainer = EEGModelTrainer(
                 model=self.model,
                 criterion=torch.nn.CrossEntropyLoss(),
@@ -168,19 +82,21 @@ class WithinSession:
             )
             trained_model, train_losses, valid_losses = trainer.train(train_loader, valid_loader, epochs=self.epochs)
 
-            accuracy_test, y_true_test, y_pred_test = self._evaluate_test_set(trained_model, X_test, y_test)
+            # Evaluate the model on the test set
+            accuracy_test, y_true_test, y_pred_test = evaluate_test_set(trained_model, X_test, y_test, self.device, self.label_mapping)
             all_results[session_name] = {'accuracy_test': accuracy_test}
 
             accuracies.append(accuracy_test)
             print(f"Test Accuracy for session '{session_name}': {accuracy_test:.2f}")
 
-            # Save results and loss curves
+            # Save results and plot loss curves
             save_results(self.results_path, session_name, accuracy_test, trained_model.state_dict(), self.epochs, config.LEARNING_RATE, self.batch_size)
-            plot_training_curves(self.results_path ,session_name, train_losses, valid_losses)
+            plot_training_curves(self.results_path, session_name, train_losses, valid_losses)
 
-        # Display average accuracy across sessions
         if accuracies:
             average_accuracy = sum(accuracies) / len(accuracies)
             print(f"\nAverage accuracy across all evaluated sessions: {average_accuracy:.2f}")
 
         return all_results
+
+
