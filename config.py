@@ -22,6 +22,12 @@ EVENTS = {"audio": 1, "pain": 2}
 EPOCHS = 10
 LEARNING_RATE = 0.001
 BATCH_SIZE = 32
+DEVICE = 'cuda'
+TRAIN_SIZE = 0.7
+VALID_SIZE = 0.15
+TEST_SIZE = 0.15
+RANDOM_STATE = 42
+
 
 # Options de prétraitement
 EPOCHS_LENGTH = 4  # Longueur des fenêtres d'époques en secondes
