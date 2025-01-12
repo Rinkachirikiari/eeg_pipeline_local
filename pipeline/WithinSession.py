@@ -9,7 +9,7 @@ import config
 import utils 
 from utils.plot_utils import plot_training_curves
 from utils.save_utils import save_results
-from utils.data_utils import map_labels, eeg_to_tensor, load_session_files, prepare_dataloaders, evaluate_test_set
+from utils.data_utils import map_labels, eeg_to_tensor, prepare_dataloaders, evaluate_test_set
 import matplotlib.pyplot as plt
 
 class WithinSession:
@@ -31,6 +31,7 @@ class WithinSession:
         # Hyperparameters from config.py
         self.train_size = config.TRAIN_SIZE
         self.valid_size = config.VALID_SIZE
+        self.test_size = config.TEST_SIZE
         self.random_state = config.RANDOM_STATE
         self.epochs = config.EPOCHS
         self.batch_size = config.BATCH_SIZE
@@ -44,6 +45,28 @@ class WithinSession:
         os.makedirs(self.results_path, exist_ok=True)
    
 
+    def load_session_files_within_session(self, session_folder):
+        """
+        Loads EEG data from a single session file for WithinSession evaluation.
+
+        Args:
+            session_folder: Path to the session folder.
+
+        Returns:
+            Tensors for full session data (X, y).
+        """
+        participant_name = os.path.basename(session_folder)
+        session_file_path = os.path.join(session_folder, f'{participant_name}_session_0_epo.fif') #Use the first session for each subject
+
+        if not os.path.exists(session_file_path):
+            raise FileNotFoundError(f"The session file is missing for {participant_name} in {session_folder}")
+
+        session = mne.read_epochs(session_file_path, preload=True)
+
+        # Convert EEG data to tensors
+        X, y = eeg_to_tensor(session, self.label_mapping)
+
+        return X, y
 
     def run(self, session_names=None):
         
@@ -62,13 +85,15 @@ class WithinSession:
                 continue
 
             # Load session files
-            X_train, y_train, X_test, y_test = load_session_files(session_folder, self.label_mapping)
+            X, y = self.load_session_files_within_session(session_folder)
 
             # Split training and validation sets
-            X_train, X_valid, y_train, y_valid = train_test_split(X_train, y_train, test_size=self.valid_size, random_state=self.random_state)
-            print(f"Unique labels in training set: {torch.unique(y_train)}")
-            print(f"Unique labels in validation set: {torch.unique(y_valid)}")
-            print(f"Unique labels in test set: {torch.unique(y_test)}")
+            X_train_valid, X_test, y_train_valid, y_test = train_test_split(
+                X, y, test_size=self.test_size, random_state=self.random_state  # 15% for test
+            )
+            X_train, X_valid, y_train, y_valid = train_test_split(
+                X_train_valid, y_train_valid, test_size=self.valid_size, random_state=self.random_state  # 15% for validation (out of 80%)
+            )
 
             # Prepare DataLoaders
             train_loader, valid_loader = prepare_dataloaders(X_train, y_train, X_valid, y_valid, self.batch_size)
@@ -83,7 +108,7 @@ class WithinSession:
             trained_model, train_losses, valid_losses = trainer.train(train_loader, valid_loader, epochs=self.epochs)
 
             # Evaluate the model on the test set
-            accuracy_test, y_true_test, y_pred_test = evaluate_test_set(trained_model, X_test, y_test, self.device, self.label_mapping)
+            accuracy_test, y_true_test, y_pred_test = evaluate_test_set(trained_model, X_test, y_test, self.device)
             all_results[session_name] = {'accuracy_test': accuracy_test}
 
             accuracies.append(accuracy_test)
