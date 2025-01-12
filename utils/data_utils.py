@@ -32,7 +32,8 @@ def eeg_to_tensor(epochs, label_mapping):
     y = torch.tensor([label_mapping[label] for label in y], dtype=torch.long)
     return X, y
 
-def load_session_files(session_folder, label_mapping):
+
+def load_session_files_cross_session(session_folder, label_mapping):
     """
     Loads session files (session 0 for training, session 1 for testing).
 
@@ -76,7 +77,7 @@ def prepare_dataloaders(X_train, y_train, X_valid, y_valid, batch_size):
     valid_loader = torch.utils.data.DataLoader(valid_dataset, batch_size=batch_size, shuffle=False, pin_memory=True)
     return train_loader, valid_loader
 
-def evaluate_test_set(model, X_test, y_test, device, label_mapping):
+def evaluate_test_set(model, X_test, y_test, device):
     """
     Evaluates the model on the test set.
 
