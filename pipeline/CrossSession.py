@@ -78,6 +78,7 @@ class CrossSession:
         Returns:
             Dictionary of results.
         """
+        
         if session_names is None:
             session_names = self._get_available_subjects()
         elif isinstance(session_names, str):

@@ -50,8 +50,8 @@ y_test = [mapping[y.item()] for y in y_test]
 
 
 # Créer les DataLoaders
-train_loader = DataLoader(list(zip(X_train, y_train)), batch_size=BATCH_SIZE, shuffle=True)
-test_loader = DataLoader(list(zip(X_test, y_test)), batch_size=BATCH_SIZE, shuffle=False)
+train_loader = DataLoader(list(zip(X_train, y_train)), batch_size=config.BATCH_SIZE, shuffle=True)
+test_loader = DataLoader(list(zip(X_test, y_test)), batch_size=config.BATCH_SIZE, shuffle=False)
 
 # Initialiser le modèle CNN
 model = SimpleEEG_MLP()
@@ -59,7 +59,7 @@ model.to(DEVICE)
 
 # Entraîner sur la session 0
 print("\n=== Entraînement sur la session 0 ===")
-train_model(model, train_loader, test_loader, epochs=EPOCHS, lr=LEARNING_RATE)
+train_model(model, train_loader, test_loader, epochs=config.EPOCHS, lr=config.LEARNING_RATE)
 
 # Tester sur la session 1
 print("\n=== Évaluation sur la session de test (Session 1) ===")

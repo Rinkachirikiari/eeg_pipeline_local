@@ -44,6 +44,7 @@ def load_session_files_cross_session(session_folder, label_mapping):
     Returns:
         Tensors for training and testing data (X_train, y_train, X_test, y_test).
     """
+
     participant_name = os.path.basename(session_folder)
     session_0_path = os.path.join(session_folder, f'{participant_name}_session_0_epo.fif')
     session_1_path = os.path.join(session_folder, f'{participant_name}_session_1_epo.fif')
@@ -77,7 +78,7 @@ def prepare_dataloaders(X_train, y_train, X_valid, y_valid, batch_size):
     valid_loader = torch.utils.data.DataLoader(valid_dataset, batch_size=batch_size, shuffle=False, pin_memory=True)
     return train_loader, valid_loader
 
-def evaluate_test_set(model, X_test, y_test, device):
+def evaluate_test_set(model, X_test, y_test, device='cuda'):
     """
     Evaluates the model on the test set.
 

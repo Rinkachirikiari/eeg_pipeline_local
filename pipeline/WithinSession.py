@@ -69,7 +69,7 @@ class WithinSession:
         return X, y
 
     def run(self, session_names=None):
-        
+                
         if session_names is None:
             session_names = self._get_available_subjects()
         elif isinstance(session_names, str):
