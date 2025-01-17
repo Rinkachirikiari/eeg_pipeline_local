@@ -47,24 +47,34 @@ class CrossSubject:
 
     def load_subject_data(self, subject_name):
         """
-        Loads EEG data for a single subject.
+        Loads EEG data for both sessions of a single subject.
 
         Args:
             subject_name: Name of the subject to load.
 
         Returns:
-            X, y: EEG data and labels for the subject.
+            X, y: Combined EEG data and labels from both sessions.
         """
         subject_folder = os.path.join(self.data_path, subject_name)
-        session_file_path = os.path.join(subject_folder, f'{subject_name}_session_0_epo.fif')
+        session_0_file = os.path.join(subject_folder, f'{subject_name}_session_0_epo.fif')
+        session_1_file = os.path.join(subject_folder, f'{subject_name}_session_1_epo.fif')
 
-        if not os.path.exists(session_file_path):
-            raise FileNotFoundError(f"Session file not found: {session_file_path}")
+        X_combined, y_combined = [], []
 
-        session = mne.read_epochs(session_file_path, preload=True)
-        X, y = eeg_to_tensor(session, self.label_mapping)
-        
-        return X, y
+        for session_file in [session_0_file, session_1_file]:
+            if not os.path.exists(session_file):
+                print(f"Warning: Session file not found: {session_file}")
+                continue
+
+            session = mne.read_epochs(session_file, preload=True)
+            X, y = eeg_to_tensor(session, self.label_mapping)
+            X_combined.extend(X)
+            y_combined.extend(y)
+
+        X_combined = torch.stack(X_combined)
+        y_combined = torch.tensor(y_combined)
+
+        return X_combined, y_combined
 
     def run(self, subject_names=None):
         """
