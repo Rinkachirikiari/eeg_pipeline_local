@@ -129,6 +129,8 @@ class CrossSubject:
                 )
                 trainer.train(train_loader, valid_loader, epochs=self.epochs)
 
+            torch.cuda.empty_cache()
+            
             # Evaluate the model on the test set
             accuracy_test, y_true_test, y_pred_test = evaluate_test_set(self.model, X_test, y_test, self.device)
             all_results[excluded_subject] = {'accuracy_test': accuracy_test}
