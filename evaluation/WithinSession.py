@@ -7,9 +7,9 @@ from pipeline.train import EEGModelTrainer
 import mne
 import config
 import utils 
-from utils.plot_utils import plot_training_curves
+from utils.plot_utils import plot_training_curves, plot_and_save_confusion_matrix
 from utils.save_utils import save_results
-from utils.data_utils import map_labels, eeg_to_tensor, prepare_dataloaders, evaluate_test_set
+from utils.data_utils import eeg_to_tensor, prepare_dataloaders, evaluate_test_set, count_classes
 import matplotlib.pyplot as plt
 
 class WithinSession:
@@ -117,6 +117,8 @@ class WithinSession:
             # Save results and plot loss curves
             save_results(self.results_path, session_name, accuracy_test, trained_model.state_dict(), self.epochs, config.LEARNING_RATE, self.batch_size)
             plot_training_curves(self.results_path, session_name, train_losses, valid_losses)
+            plot_and_save_confusion_matrix(self.results_path, session_name, y_true_test, y_pred_test)
+
 
         if accuracies:
             average_accuracy = sum(accuracies) / len(accuracies)
