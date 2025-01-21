@@ -26,7 +26,7 @@ def create_braindecode_model(model_type, n_channels, n_classes, input_window_sam
             final_conv_length='auto',
             **kwargs
         )
-    elif model_type == 'deep4':
+    elif model_type == 'deep':
         model = Deep4Net(
             n_chans=n_channels,
             n_classes=n_classes,
