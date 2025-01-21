@@ -28,6 +28,10 @@ VALID_SIZE = 0.15
 TEST_SIZE = 0.15
 RANDOM_STATE = 42
 
+# EEG data configuration
+N_CHANNELS = 64             # Number of EEG channels
+N_CLASSES = 2               # Number of output classes (e.g., binary classification)
+INPUT_WINDOW_SAMPLES = 1001  # Input window size in samples (e.g., 4 seconds at 250 Hz)
 
 # Options de prétraitement
 EPOCHS_LENGTH = 4  # Longueur des fenêtres d'époques en secondes
