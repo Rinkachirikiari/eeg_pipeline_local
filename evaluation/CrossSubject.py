@@ -1,17 +1,14 @@
 import os
 import torch
-import json
-from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import train_test_split
 from torch.utils.data import DataLoader
 from pipeline.train import EEGModelTrainer
 import mne
 import config
-import utils
-from utils.plot_utils import plot_training_curves
+from utils.plot_utils import plot_and_save_confusion_matrix
 from utils.save_utils import save_results
-from utils.data_utils import map_labels, eeg_to_tensor, prepare_dataloaders, evaluate_test_set
-import matplotlib.pyplot as plt
+from utils.data_utils import eeg_to_tensor, prepare_dataloaders, evaluate_test_set
+
 
 class CrossSubject:
     def __init__(self, model, data_path='./data', results_path='./results', verbose=True):
@@ -139,6 +136,9 @@ class CrossSubject:
             if self.verbose:
                 print(f"Test Accuracy for subject '{excluded_subject}': {accuracy_test:.2f}")
 
+            # Plot and save confusion matrix
+            plot_and_save_confusion_matrix(self.results_path, excluded_subject, y_true_test, y_pred_test)
+            
             # Save results
             save_results(self.results_path, excluded_subject, accuracy_test, self.model.state_dict(), self.epochs, config.LEARNING_RATE, self.batch_size)
 

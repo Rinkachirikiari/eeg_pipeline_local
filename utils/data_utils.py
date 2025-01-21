@@ -1,6 +1,8 @@
 import os
 import torch
 import mne
+import numpy as np
+from collections import Counter
 from sklearn.metrics import accuracy_score
 
 def map_labels(labels, label_mapping):
@@ -98,3 +100,11 @@ def evaluate_test_set(model, X_test, y_test, device='cuda'):
 
     accuracy_test = accuracy_score(y_test.cpu().numpy(), y_pred_test)
     return accuracy_test, y_test.cpu().numpy(), y_pred_test
+
+
+def count_classes(y):
+    
+    if isinstance(y, torch.Tensor):
+        y = y.cpu().numpy()  
+    y = [int(label) for label in y]  
+    return dict(Counter(y))
