@@ -1,5 +1,5 @@
 import torch
-from braindecode.models import ShallowFBCSPNet, Deep4Net, EEGNetv4
+from braindecode.models import ShallowFBCSPNet, Deep4Net, EEGNetv4, EEGConformer
 
 def create_braindecode_model(model_type, n_channels, n_classes, input_window_samples, device='cuda', **kwargs):
     """
@@ -41,8 +41,15 @@ def create_braindecode_model(model_type, n_channels, n_classes, input_window_sam
             input_window_samples=input_window_samples,
             **kwargs
         )
+    elif model_type == 'conformer':
+        model = EEGConformer(
+            n_chans=n_channels,
+            n_classes=n_classes,
+            input_window_samples=input_window_samples,
+            **kwargs
+        )
     else:
-        raise ValueError(f"Invalid model type '{model_type}'. Choose from 'shallow', 'deep4', or 'eegnet'.")
+        raise ValueError(f"Invalid model type '{model_type}'")
 
     # Move the model to the specified device
     return model.to(device)
