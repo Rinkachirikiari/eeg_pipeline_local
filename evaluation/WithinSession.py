@@ -13,7 +13,7 @@ from utils.data_utils import eeg_to_tensor, prepare_dataloaders, evaluate_test_s
 import matplotlib.pyplot as plt
 
 class WithinSession:
-    def __init__(self, model, data_path='./data', results_path='./results', verbose=True):
+    def __init__(self, model, model_name, data_path='./data', results_path='./results', verbose=True):
         """
         WithinSession evaluation mode using hyperparameters from config.py.
 
@@ -24,6 +24,7 @@ class WithinSession:
             verbose: If True, print results for each participant.
         """
         self.model = model
+        self.model_name = model_name
         self.data_path = data_path
         self.results_path = results_path
         self.verbose = verbose
@@ -115,9 +116,9 @@ class WithinSession:
             print(f"Test Accuracy for session '{session_name}': {accuracy_test:.2f}")
 
             # Save results and plot loss curves
-            save_results(self.results_path, session_name, accuracy_test, trained_model.state_dict(), self.epochs, config.LEARNING_RATE, self.batch_size)
-            plot_training_curves(self.results_path, session_name, train_losses, valid_losses)
-            plot_and_save_confusion_matrix(self.results_path, session_name, y_true_test, y_pred_test)
+            save_results(self.results_path, self.model_name, session_name, accuracy_test, trained_model.state_dict(), self.epochs, config.LEARNING_RATE, self.batch_size)
+            plot_training_curves(self.results_path, self.model_name, session_name, train_losses, valid_losses)
+            plot_and_save_confusion_matrix(self.results_path, self.model_name, session_name, y_true_test, y_pred_test)
 
 
         if accuracies:

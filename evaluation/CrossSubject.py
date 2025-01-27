@@ -11,7 +11,7 @@ from utils.data_utils import eeg_to_tensor, prepare_dataloaders, evaluate_test_s
 
 
 class CrossSubject:
-    def __init__(self, model, data_path='./data', results_path='./results', verbose=True):
+    def __init__(self, model, model_name, data_path='./data', results_path='./results', verbose=True):
         """
         CrossSubject evaluation mode using hyperparameters from config.py.
 
@@ -22,6 +22,7 @@ class CrossSubject:
             verbose: If True, print results for each participant.
         """
         self.model = model
+        self.model_name = model_name
         self.data_path = data_path
         self.results_path = results_path
         self.verbose = verbose
@@ -137,10 +138,10 @@ class CrossSubject:
                 print(f"Test Accuracy for subject '{excluded_subject}': {accuracy_test:.2f}")
 
             # Plot and save confusion matrix
-            plot_and_save_confusion_matrix(self.results_path, excluded_subject, y_true_test, y_pred_test)
+            plot_and_save_confusion_matrix(self.results_path, self.model_name, excluded_subject, y_true_test, y_pred_test)
             
             # Save results
-            save_results(self.results_path, excluded_subject, accuracy_test, self.model.state_dict(), self.epochs, config.LEARNING_RATE, self.batch_size)
+            save_results(self.results_path, self.model_name, excluded_subject, accuracy_test, self.model.state_dict(), self.epochs, config.LEARNING_RATE, self.batch_size)
 
         if accuracies:
             average_accuracy = sum(accuracies) / len(accuracies)
