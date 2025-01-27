@@ -126,5 +126,14 @@ class WithinSession:
             print(f"\nAverage accuracy across all evaluated sessions: {average_accuracy:.2f}")
 
         return all_results
+    
+    def _get_available_subjects(self):
+        """
+        Helper function to retrieve available subject folders.
+
+        Returns:
+            List of subject folder names.
+        """
+        return [name for name in os.listdir(self.data_path) if os.path.isdir(os.path.join(self.data_path, name))]
 
 
