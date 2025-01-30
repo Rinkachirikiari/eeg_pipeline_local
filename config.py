@@ -19,7 +19,7 @@ TASK_DICT_LAVAL = {
 EVENTS = {"audio": 1, "pain": 2}
 
 # Hyperparamètres d'entraînement
-EPOCHS = 10
+EPOCHS = 50
 LEARNING_RATE = 0.001
 BATCH_SIZE = 32
 DEVICE = 'cuda'
@@ -27,6 +27,7 @@ TRAIN_SIZE = 0.7
 VALID_SIZE = 0.15
 TEST_SIZE = 0.15
 RANDOM_STATE = 42
+PATIENCE = 300
 
 # EEG data configuration
 N_CHANNELS = 64             # Number of EEG channels
