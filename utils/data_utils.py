@@ -62,6 +62,47 @@ def load_session_files_cross_session(session_folder, label_mapping):
 
     return X_train, y_train, X_test, y_test
 
+
+
+def load_subject_data(subject_name, data_path, label_mapping):
+    """
+    Loads EEG data for both sessions of a single subject.
+
+    Args:
+        subject_name: Name of the subject to load.
+        data_path: Path to the directory containing EEG data.
+        label_mapping: Dictionary mapping original labels to target labels.
+
+    Returns:
+        X_combined, y_combined: Concatenated EEG data and labels from both sessions.
+    """
+    subject_folder = os.path.join(data_path, subject_name)
+    session_files = [
+        os.path.join(subject_folder, f"{subject_name}_session_0_epo.fif"),
+        os.path.join(subject_folder, f"{subject_name}_session_1_epo.fif")
+    ]
+
+    all_X, all_y = [], []
+
+    for session_file in session_files:
+        if not os.path.exists(session_file):
+            print(f"⚠️ Warning: Session file not found: {session_file}")
+            continue
+
+        session = mne.read_epochs(session_file, preload=True)
+        X, y = eeg_to_tensor(session, label_mapping)
+
+        all_X.append(X)
+        all_y.append(y)
+
+    if not all_X:  
+        raise FileNotFoundError(f"🚨 No session files found for {subject_name} in {subject_folder}")
+
+    X_combined = torch.cat(all_X, dim=0)
+    y_combined = torch.cat(all_y, dim=0)
+
+    return X_combined, y_combined
+
 def prepare_dataloaders(X_train, y_train, X_valid, y_valid, batch_size):
     """
     Prepares DataLoaders for training and validation.
