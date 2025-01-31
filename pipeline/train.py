@@ -7,6 +7,7 @@ from sklearn.metrics import accuracy_score
 import torch
 import torch.nn as nn
 import torch.optim as optim
+import pytorch_lightning as pl
 
 class EEGModelTrainer:
     def __init__(self, model, criterion, optimizer, device='cuda'):
@@ -71,3 +72,29 @@ class EEGModelTrainer:
         return self.model, train_losses, valid_losses
         
 
+class EEGModelLightning(pl.LightningModule):
+    def __init__(self, model, learning_rate=1e-3):
+        super(EEGModelLightning, self).__init__()
+        self.model = model
+        self.criterion = nn.CrossEntropyLoss()
+        self.learning_rate = learning_rate
+
+    def forward(self, x):
+        return self.model(x)
+
+    def training_step(self, batch, batch_idx):
+        X_batch, y_batch = batch
+        y_pred = self.model(X_batch)
+        loss = self.criterion(y_pred, y_batch)
+        self.log("train_loss", loss, prog_bar=True)
+        return loss
+
+    def validation_step(self, batch, batch_idx):
+        X_val, y_val = batch
+        y_pred = self.model(X_val)
+        loss = self.criterion(y_pred, y_val)
+        self.log("val_loss", loss, prog_bar=True)
+        return loss
+
+    def configure_optimizers(self):
+        return optim.Adam(self.model.parameters(), lr=self.learning_rate)
