@@ -2,11 +2,12 @@ import os
 import torch
 from sklearn.model_selection import train_test_split
 from pipeline.train import EEGModelTrainer
-import mne
 import config
 from utils.plot_utils import plot_training_curves, plot_and_save_confusion_matrix
 from utils.save_utils import save_results
-from utils.data_utils import eeg_to_tensor, load_subject_data, prepare_dataloaders, evaluate_test_set
+from utils.data_utils import load_subject_data, prepare_dataloaders, evaluate_test_set
+from utils.train_utils import EarlyStopping
+import torch.optim.lr_scheduler as lr_scheduler
 
 class WithinSession:
     def __init__(self, model, model_name, data_path='./data', results_path='./results', verbose=True):
@@ -42,29 +43,6 @@ class WithinSession:
         os.makedirs(self.results_path, exist_ok=True)
    
 
-    def load_session_files_within_session(self, session_folder):
-        """
-        Loads EEG data from a single session file for WithinSession evaluation.
-
-        Args:
-            session_folder: Path to the session folder.
-
-        Returns:
-            Tensors for full session data (X, y).
-        """
-        participant_name = os.path.basename(session_folder)
-        session_file_path = os.path.join(session_folder, f'{participant_name}_session_0_epo.fif') #Use the first session for each subject
-
-        if not os.path.exists(session_file_path):
-            raise FileNotFoundError(f"The session file is missing for {participant_name} in {session_folder}")
-
-        session = mne.read_epochs(session_file_path, preload=True)
-
-        # Convert EEG data to tensors
-        X, y = eeg_to_tensor(session, self.label_mapping)
-
-        return X, y
-
     def run(self, subject_names=None):
                 
         if subject_names is None:
@@ -94,13 +72,21 @@ class WithinSession:
 
             # Prepare DataLoaders
             train_loader, valid_loader = prepare_dataloaders(X_train, y_train, X_valid, y_valid, self.batch_size)
+            
+            early_stopping = EarlyStopping(patience=config.PATIENCE, min_delta=0.0005)
+            
+            optimizer = torch.optim.Adam(self.model.parameters(), lr=config.LEARNING_RATE)
+
+            scheduler = lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=5, verbose=True)
 
             # Train the model
             trainer = EEGModelTrainer(
                 model=self.model,
                 criterion=torch.nn.CrossEntropyLoss(),
-                optimizer=torch.optim.Adam(self.model.parameters(), lr=config.LEARNING_RATE),
-                device=self.device
+                optimizer=optimizer,
+                device=self.device,
+                early_stopping=early_stopping,
+                scheduler=scheduler
             )
             trained_model, train_losses, valid_losses = trainer.train(train_loader, valid_loader, epochs=self.epochs)
 
