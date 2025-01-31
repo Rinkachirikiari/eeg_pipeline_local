@@ -27,7 +27,7 @@ TRAIN_SIZE = 0.7
 VALID_SIZE = 0.15
 TEST_SIZE = 0.15
 RANDOM_STATE = 42
-PATIENCE = 300
+PATIENCE = 50
 
 # EEG data configuration
 N_CHANNELS = 64             # Number of EEG channels

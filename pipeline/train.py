@@ -8,13 +8,16 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 import pytorch_lightning as pl
+from utils.train_utils import EarlyStopping 
 
 class EEGModelTrainer:
-    def __init__(self, model, criterion, optimizer, device='cuda'):
+    def __init__(self, model, criterion, optimizer, device='cuda', early_stopping=None, scheduler=None):
         self.model = model
         self.criterion = criterion
         self.optimizer = optimizer
         self.device = device
+        self.early_stopping = early_stopping
+        self.scheduler = scheduler
 
     def train(self, train_loader, valid_loader, epochs):
         """
@@ -36,7 +39,7 @@ class EEGModelTrainer:
         valid_losses = []
 
         for epoch in range(epochs):
-            # Phase d'entraînement
+            # Training phase
             self.model.train()
             running_train_loss = 0.0
 
@@ -53,7 +56,7 @@ class EEGModelTrainer:
             average_train_loss = running_train_loss / len(train_loader)
             train_losses.append(average_train_loss)
 
-            # Phase de validation
+            # Validation phase
             self.model.eval()  # Mode evaluation
             running_valid_loss = 0.0
 
@@ -66,6 +69,18 @@ class EEGModelTrainer:
 
             average_valid_loss = running_valid_loss / len(valid_loader)
             valid_losses.append(average_valid_loss)
+            
+            if self.scheduler:
+                prev_lr = self.optimizer.param_groups[0]['lr']
+                self.scheduler.step(average_valid_loss)
+                new_lr = self.optimizer.param_groups[0]['lr']
+                if new_lr < prev_lr:
+                    print(f"⚡ ReduceLROnPlateau triggered! New LR: {new_lr:.6f}")
+
+                
+            if self.early_stopping and self.early_stopping(average_valid_loss):
+                print(f"🛑 Early stopping triggered at epoch {epoch+1}")
+                break
 
             print(f'Epoch [{epoch+1}/{epochs}], Train Loss: {average_train_loss:.4f}, Valid Loss: {average_valid_loss:.4f}')
 
