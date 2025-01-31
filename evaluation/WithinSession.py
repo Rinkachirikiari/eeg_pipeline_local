@@ -1,16 +1,12 @@
 import os
 import torch
-import json
-from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import train_test_split
 from pipeline.train import EEGModelTrainer
 import mne
 import config
-import utils 
 from utils.plot_utils import plot_training_curves, plot_and_save_confusion_matrix
 from utils.save_utils import save_results
-from utils.data_utils import eeg_to_tensor, prepare_dataloaders, evaluate_test_set, count_classes
-import matplotlib.pyplot as plt
+from utils.data_utils import eeg_to_tensor, load_subject_data, prepare_dataloaders, evaluate_test_set
 
 class WithinSession:
     def __init__(self, model, model_name, data_path='./data', results_path='./results', verbose=True):
@@ -69,24 +65,24 @@ class WithinSession:
 
         return X, y
 
-    def run(self, session_names=None):
+    def run(self, subject_names=None):
                 
-        if session_names is None:
-            session_names = self._get_available_subjects()
-        elif isinstance(session_names, str):
-            session_names = [session_names]
+        if subject_names is None:
+            subject_names = self._get_available_subjects()
+        elif isinstance(subject_names, str):
+            subject_names = [subject_names]
 
         all_results = {}
         accuracies = []
 
-        for session_name in session_names:
-            session_folder = os.path.join(self.data_path, session_name)
+        for subject_name in subject_names:
+            session_folder = os.path.join(self.data_path, subject_name)
             if not os.path.exists(session_folder):
                 print(f"The folder {session_folder} does not exist. Skipped.")
                 continue
 
             # Load session files
-            X, y = self.load_session_files_within_session(session_folder)
+            X, y = load_subject_data(subject_name, self.data_path, self.label_mapping)
 
             # Split training and validation sets
             X_train_valid, X_test, y_train_valid, y_test = train_test_split(
@@ -110,15 +106,15 @@ class WithinSession:
 
             # Evaluate the model on the test set
             accuracy_test, y_true_test, y_pred_test = evaluate_test_set(trained_model, X_test, y_test, self.device)
-            all_results[session_name] = {'accuracy_test': accuracy_test}
+            all_results[subject_name] = {'accuracy_test': accuracy_test}
 
             accuracies.append(accuracy_test)
-            print(f"Test Accuracy for session '{session_name}': {accuracy_test:.2f}")
+            print(f"Test Accuracy for session '{subject_name}': {accuracy_test:.2f}")
 
             # Save results and plot loss curves
-            save_results(self.results_path, self.model_name, session_name, accuracy_test, trained_model.state_dict(), self.epochs, config.LEARNING_RATE, self.batch_size)
-            plot_training_curves(self.results_path, self.model_name, session_name, train_losses, valid_losses)
-            plot_and_save_confusion_matrix(self.results_path, self.model_name, session_name, y_true_test, y_pred_test)
+            save_results(self.results_path, self.model_name, subject_name, accuracy_test, trained_model.state_dict(), self.epochs, config.LEARNING_RATE, self.batch_size)
+            plot_training_curves(self.results_path, self.model_name, subject_name, train_losses, valid_losses)
+            plot_and_save_confusion_matrix(self.results_path, self.model_name, subject_name, y_true_test, y_pred_test)
 
 
         if accuracies:
