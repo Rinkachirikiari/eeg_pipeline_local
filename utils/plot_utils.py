@@ -4,7 +4,7 @@ from sklearn.metrics import confusion_matrix
 import numpy as np
 
 
-def plot_training_curves(results_path, model_name, session_name, train_losses, valid_losses):
+def plot_training_curves_by_fold(results_path, model_name, session_name, k_fold, train_losses, valid_losses):
     """
     Saves loss curves for training and validation.
 
@@ -24,7 +24,7 @@ def plot_training_curves(results_path, model_name, session_name, train_losses, v
     plt.plot(valid_losses, label='Validation Loss')
     plt.title(f'Loss Curves for {session_name}')
     plt.legend()
-    plt.savefig(os.path.join(session_folder, f"{session_name}_loss_curves.png"))
+    plt.savefig(os.path.join(session_folder, f"{session_name}_{k_fold}_loss_curves.png"))
     plt.close()
 
 

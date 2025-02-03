@@ -19,7 +19,7 @@ TASK_DICT_LAVAL = {
 EVENTS = {"audio": 1, "pain": 2}
 
 # Hyperparamètres d'entraînement
-EPOCHS = 300
+EPOCHS = 100
 LEARNING_RATE = 0.0001
 BATCH_SIZE = 32
 DEVICE = 'cuda'
