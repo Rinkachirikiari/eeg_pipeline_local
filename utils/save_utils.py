@@ -2,7 +2,7 @@ import os
 import torch
 import json
 
-def save_results(results_path, model_name, session_name, accuracy_test, model_state_dict, epochs, learning_rate, batch_size):
+def save_results(results_path, model_name, session_name, accuracy_test, model_state_dict, epochs, learning_rate, batch_size, avg_validation_accuracy="None"):
     """
     Saves training results and the model for a session.
 
@@ -29,6 +29,7 @@ def save_results(results_path, model_name, session_name, accuracy_test, model_st
         "epochs": epochs,
         "learning_rate": learning_rate,
         "batch_size": batch_size,
+        "avg_validation_accuracy": avg_validation_accuracy,
         "accuracy_test": accuracy_test
     }
     with open(os.path.join(session_folder, f"{session_name}_results.json"), "w") as f:

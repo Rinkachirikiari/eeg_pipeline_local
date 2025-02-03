@@ -5,7 +5,7 @@ import torch
 import torch.nn as nn
 
 class EEGNet(nn.Module):
-    def __init__(self, nb_classes, Chans=64, Samples=1001, 
+    def __init__(self, nb_classes=2, Chans=64, Samples=1001, 
                  dropoutRate=0.5, kernLength=64, F1=8, 
                  D=2, F2=None, norm_rate=0.25, dropoutType='Dropout'):
         """
