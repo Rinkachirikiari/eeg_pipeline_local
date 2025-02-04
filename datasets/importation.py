@@ -2,7 +2,7 @@ import os
 import mne
 from sklearn.preprocessing import StandardScaler
 
-def save_all_subjects_epochs_with_annotations(combined_dataset, output_dir="subjects_data", epoch_length=4, resample_freq=None):
+def save_all_subjects_epochs_with_annotations(combined_dataset, output_dir="data", epoch_length=4, resample_freq=None):
     """
     Saves 4-second epochs with correct annotations for all subjects in the CombinedDataset,
     with optional resampling to a specified frequency.

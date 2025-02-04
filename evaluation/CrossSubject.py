@@ -10,7 +10,7 @@ import pytorch_lightning as pl
 from pytorch_lightning.callbacks import ModelCheckpoint
 from utils.plot_utils import plot_and_save_confusion_matrix
 from utils.save_utils import save_results
-from utils.data_utils import eeg_to_tensor, prepare_dataloaders, evaluate_test_set
+from utils.data_utils import load_subject_data, prepare_dataloaders, evaluate_test_set
 
 
 class CrossSubject:
@@ -46,36 +46,6 @@ class CrossSubject:
         # Create results folder if it does not exist
         os.makedirs(self.results_path, exist_ok=True)
 
-    def load_subject_data(self, subject_name):
-        """
-        Loads EEG data for both sessions of a single subject.
-
-        Args:
-            subject_name: Name of the subject to load.
-
-        Returns:
-            X, y: Combined EEG data and labels from both sessions.
-        """
-        subject_folder = os.path.join(self.data_path, subject_name)
-        session_0_file = os.path.join(subject_folder, f'{subject_name}_session_0_epo.fif')
-        session_1_file = os.path.join(subject_folder, f'{subject_name}_session_1_epo.fif')
-
-        X_combined, y_combined = [], []
-
-        for session_file in [session_0_file, session_1_file]:
-            if not os.path.exists(session_file):
-                print(f"Warning: Session file not found: {session_file}")
-                continue
-
-            session = mne.read_epochs(session_file, preload=True)
-            X, y = eeg_to_tensor(session, self.label_mapping)
-            X_combined.extend(X)
-            y_combined.extend(y)
-
-        X_combined = torch.stack(X_combined)
-        y_combined = torch.tensor(y_combined)
-
-        return X_combined, y_combined
 
     def run(self, subject_names=None):
         if subject_names is None:
@@ -104,7 +74,7 @@ class CrossSubject:
             print(f"Evaluating on excluded subject: {excluded_subject}")
 
             # Prepare test data
-            X_test, y_test = self.load_subject_data(excluded_subject)
+            X_test, y_test = load_subject_data(excluded_subject, self.data_path, self.label_mapping)
 
             # Initialize a fresh instance of the model
             model = EEGModelLightning(self.model, learning_rate=config.LEARNING_RATE)
@@ -113,13 +83,22 @@ class CrossSubject:
             # Define a checkpoint directory for this subject
             checkpoint_dir = os.path.join(self.results_path, self.model_name, "checkpoints")
             os.makedirs(checkpoint_dir, exist_ok=True)
+            
+            latest_ckpt = None
+            ckpt_files = glob.glob(os.path.join(checkpoint_dir, f"cross_subject-{excluded_subject}-*.ckpt"))
+
+            if ckpt_files:
+                latest_ckpt = sorted(ckpt_files, key=os.path.getctime)[-1]  # Get most recent checkpoint
+                print(f"✅ Resuming training for {excluded_subject} from checkpoint: {latest_ckpt}")
+            else:
+                print(f"🚀 No checkpoint found for {excluded_subject}, starting training from scratch.")
 
             for train_subject in subject_names:
                 if train_subject == excluded_subject:
                     continue
 
                 print(f"Training on subject: {train_subject}")
-                X_train, y_train = self.load_subject_data(train_subject)
+                X_train, y_train = load_subject_data(train_subject, self.data_path, self.label_mapping)
 
                 # Split training data for validation
                 X_train, X_valid, y_train, y_valid = train_test_split(
@@ -134,10 +113,10 @@ class CrossSubject:
                 checkpoint_callback = ModelCheckpoint(
                     monitor="val_loss",
                     dirpath=checkpoint_dir,
-                    filename=f"cross_subject-{excluded_subject}",
+                    filename=f"cross_subject-{excluded_subject}-{{epoch:02d}}-{{val_loss:.2f}}",
                     save_top_k=1,
                     mode="min",
-                    save_last=True
+                    save_last=False
                 )
 
                 early_stop_callback = pl.callbacks.EarlyStopping(
@@ -147,12 +126,6 @@ class CrossSubject:
                     strict=False
                 )
 
-                # Find the last checkpoint for this excluded subject
-                latest_ckpt = None
-                ckpt_files = glob.glob(os.path.join(checkpoint_dir, f"cross_subject-{excluded_subject}.ckpt"))
-                if ckpt_files:
-                    latest_ckpt = sorted(ckpt_files, key=os.path.getctime)[-1]  # Get most recent checkpoint
-                    print(f"Resuming training from checkpoint: {latest_ckpt}")
 
                 # Train the model
                 trainer = pl.Trainer(
@@ -162,7 +135,10 @@ class CrossSubject:
                     accelerator="gpu" if torch.cuda.is_available() else "cpu"
                 )
 
-                trainer.fit(model, train_loader, valid_loader, ckpt_path=latest_ckpt if latest_ckpt else None)
+                if latest_ckpt:
+                    trainer.fit(model, train_loader, valid_loader, ckpt_path=latest_ckpt)
+                else:
+                    trainer.fit(model, train_loader, valid_loader)
 
             torch.cuda.empty_cache()
 
@@ -171,7 +147,7 @@ class CrossSubject:
             model.to(self.device)
 
             accuracy_test, y_true_test, y_pred_test = evaluate_test_set(model, X_test, y_test, self.device)
-            all_results[excluded_subject] = {'accuracy_test': accuracy_test}
+            all_results[excluded_subject] = {'test_accuracy': accuracy_test}
 
             accuracies.append(accuracy_test)
             if self.verbose:
