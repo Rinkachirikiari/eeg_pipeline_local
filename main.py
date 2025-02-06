@@ -6,7 +6,7 @@ import config
 
 def main():
     # Argument parser to handle input arguments from the bash script
-    parser = argparse.ArgumentParser(description="Run EEG evaluations using BrainDecode models.")
+    parser = argparse.ArgumentParser(description="Run EEG evaluations.")
     parser.add_argument('--evaluation', type=str, required=True, choices=['cross_subject', 'within_session'],
                         help="Type of evaluation to run: 'cross_subject' or 'within_session'.")
     parser.add_argument('--model', type=str, required=True, choices=['shallow', 'deep', 'eegnet', 'conformer'],
