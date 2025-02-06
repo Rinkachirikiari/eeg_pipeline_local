@@ -1,5 +1,6 @@
 import os
 import torch
+import copy
 from sklearn.model_selection import train_test_split, StratifiedKFold
 from pipeline.train import EEGModelTrainer
 import config
@@ -38,7 +39,7 @@ class WithinSession:
         # Label mapping: 1 -> 0 (audio), 2 -> 1 (pain)
         self.label_mapping = {1: 0, 2: 1}
         self.results = {}  # Stores training results
-
+        
         # Create results folder if it does not exist
         os.makedirs(self.results_path, exist_ok=True)
 
@@ -57,9 +58,6 @@ class WithinSession:
             if not os.path.exists(session_folder):
                 print(f"The folder {session_folder} does not exist. Skipped.")
                 continue
-            
-            self.model = type(self.model)()  # new instance by subject
-            self.model.to(self.device)
 
             # Load session files
             X, y = load_subject_data(subject_name, self.data_path, self.label_mapping)
@@ -71,14 +69,15 @@ class WithinSession:
 
             skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=self.random_state)
             fold_accuracies = []
-            best_accuracy = -float("inf")  # Stocke la meilleure validation
-            best_model_state = None  # Stocke le meilleur modèle
+            best_accuracy = -float("inf") 
+            best_model_state = None  
             
 
             for fold, (train_idx, valid_idx) in enumerate(skf.split(X_train_valid, y_train_valid)):
                 
-                self.model = type(self.model)()  # new instance by fold
+                self.model = copy.deepcopy(self.model)
                 self.model.to(self.device)
+                
                 print(f"\n🔍 Running fold {fold+1}/{n_splits} for subject {subject_name}")
 
                 X_train, X_valid = X_train_valid[train_idx], X_train_valid[valid_idx]
@@ -136,3 +135,12 @@ class WithinSession:
             print(f"🎯 Final test set accuracy across all subjects: {overall_test_accuracy:.2f}")
 
         return all_results
+
+    def _get_available_subjects(self):
+            """
+            Helper function to retrieve available subject folders.
+
+            Returns:
+                List of subject folder names.
+            """
+            return [name for name in os.listdir(self.data_path) if os.path.isdir(os.path.join(self.data_path, name))]
