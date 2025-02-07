@@ -40,8 +40,12 @@ class WithinSession:
         self.label_mapping = {1: 0, 2: 1}
         self.results = {}  # Stores training results
         
+        # ✅ Sauvegarde de l’état initial du modèle
+        self.initial_state = copy.deepcopy(self.model.state_dict())
+        
         # Create results folder if it does not exist
         os.makedirs(self.results_path, exist_ok=True)
+        
 
     def run(self, subject_names=None, n_splits=3, test_size=0.15):
         if subject_names is None:
@@ -75,7 +79,8 @@ class WithinSession:
 
             for fold, (train_idx, valid_idx) in enumerate(skf.split(X_train_valid, y_train_valid)):
                 
-                self.model = copy.deepcopy(self.model)
+                # ✅ Restaurer les poids initiaux sans recréer l'instance
+                self.model.load_state_dict(self.initial_state)
                 self.model.to(self.device)
                 
                 print(f"\n🔍 Running fold {fold+1}/{n_splits} for subject {subject_name}")
