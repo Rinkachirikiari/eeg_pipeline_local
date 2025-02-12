@@ -1,6 +1,7 @@
 import os
 import torch
 import copy
+from tqdm import tqdm
 from sklearn.model_selection import train_test_split, StratifiedKFold
 from pipeline.train import EEGModelTrainer
 import config
@@ -56,82 +57,84 @@ class WithinSession:
         all_results = {}
         accuracies = []
         test_accuracies = []
+        with tqdm(total=len(subject_names), desc="Processing Subjects", unit="subject") as pbar:
+            for subject_name in subject_names:
+                session_folder = os.path.join(self.data_path, subject_name)
+                if not os.path.exists(session_folder):
+                    print(f"The folder {session_folder} does not exist. Skipped.")
+                    continue
 
-        for subject_name in subject_names:
-            session_folder = os.path.join(self.data_path, subject_name)
-            if not os.path.exists(session_folder):
-                print(f"The folder {session_folder} does not exist. Skipped.")
-                continue
+                # Load session files
+                X, y = load_subject_data(subject_name, self.data_path, self.label_mapping)
 
-            # Load session files
-            X, y = load_subject_data(subject_name, self.data_path, self.label_mapping)
-
-            # Split into training/validation and test set
-            X_train_valid, X_test, y_train_valid, y_test = train_test_split(
-                X, y, test_size=test_size, stratify=y, random_state=self.random_state
-            )
-
-            skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=self.random_state)
-            fold_accuracies = []
-            best_accuracy = -float("inf") 
-            best_model_state = None  
-            
-
-            for fold, (train_idx, valid_idx) in enumerate(skf.split(X_train_valid, y_train_valid)):
-                
-                # ✅ Restaurer les poids initiaux sans recréer l'instance
-                self.model.load_state_dict(self.initial_state)
-                self.model.to(self.device)
-                
-                print(f"\n🔍 Running fold {fold+1}/{n_splits} for subject {subject_name}")
-
-                X_train, X_valid = X_train_valid[train_idx], X_train_valid[valid_idx]
-                y_train, y_valid = y_train_valid[train_idx], y_train_valid[valid_idx]
-
-                train_loader, valid_loader = prepare_dataloaders(X_train, y_train, X_valid, y_valid, self.batch_size)
-
-                early_stopping = EarlyStopping(patience=config.PATIENCE, min_delta=0.0005)
-                optimizer = torch.optim.Adam(self.model.parameters(), lr=config.LEARNING_RATE)
-                scheduler = lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=5, verbose=True)
-
-                trainer = EEGModelTrainer(
-                    model=self.model,
-                    criterion=torch.nn.CrossEntropyLoss(),
-                    optimizer=optimizer,
-                    device=self.device,
-                    early_stopping=early_stopping,
-                    scheduler=scheduler
+                # Split into training/validation and test set
+                X_train_valid, X_test, y_train_valid, y_test = train_test_split(
+                    X, y, test_size=test_size, stratify=y, random_state=self.random_state
                 )
 
-                trained_model, train_losses, valid_losses = trainer.train(train_loader, valid_loader, epochs=self.epochs)
-
-                accuracy_valid, _, _ = evaluate_test_set(trained_model, X_valid, y_valid, self.device)
-                fold_accuracies.append(accuracy_valid)
+                skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=self.random_state)
+                fold_accuracies = []
+                best_accuracy = -float("inf") 
+                best_model_state = None  
                 
-                if accuracy_valid > best_accuracy:
-                    best_accuracy = accuracy_valid
-                    best_model_state = trained_model.state_dict()
+
+                for fold, (train_idx, valid_idx) in enumerate(skf.split(X_train_valid, y_train_valid)):
                     
-                print(f"✅ Fold {fold+1}/{n_splits} Validation Accuracy: {accuracy_valid:.2f}")
-                plot_training_curves_by_fold(self.results_path, self.model_name, subject_name, fold, train_losses, valid_losses)
+                    # ✅ Restaurer les poids initiaux sans recréer l'instance
+                    self.model.load_state_dict(self.initial_state)
+                    self.model.to(self.device)
+                    
+                    print(f"\n🔍 Running fold {fold+1}/{n_splits} for subject {subject_name}")
 
-            avg_accuracy = sum(fold_accuracies) / len(fold_accuracies)
-            accuracies.append(avg_accuracy)
-            print(f"\n🎯 Average validation accuracy for {subject_name}: {avg_accuracy:.2f}")
-            
-            self.model.load_state_dict(best_model_state)
-            test_accuracy, y_true_test, y_pred_test = evaluate_test_set(self.model, X_test, y_test, self.device)
-            test_accuracies.append(test_accuracy)
-            
-            all_results[subject_name] = {
-                'average_validation_accuracy': avg_accuracy,
-                'test_accuracy': test_accuracy
-            }
-            
-            print(f"🚀 Test Accuracy for {subject_name}: {test_accuracy:.2f}")
+                    X_train, X_valid = X_train_valid[train_idx], X_train_valid[valid_idx]
+                    y_train, y_valid = y_train_valid[train_idx], y_train_valid[valid_idx]
 
-            save_results(self.results_path, self.model_name, subject_name, test_accuracy, best_model_state, self.epochs, config.LEARNING_RATE, self.batch_size, avg_accuracy)
-            plot_and_save_confusion_matrix(self.results_path, self.model_name, subject_name, y_true_test, y_pred_test)
+                    train_loader, valid_loader = prepare_dataloaders(X_train, y_train, X_valid, y_valid, self.batch_size)
+
+                    early_stopping = EarlyStopping(patience=config.PATIENCE, min_delta=0.0005)
+                    optimizer = torch.optim.Adam(self.model.parameters(), lr=config.LEARNING_RATE)
+                    scheduler = lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=10, verbose=True)
+
+                    trainer = EEGModelTrainer(
+                        model=self.model,
+                        criterion=torch.nn.CrossEntropyLoss(),
+                        optimizer=optimizer,
+                        device=self.device,
+                        early_stopping=early_stopping,
+                        scheduler=scheduler
+                    )
+
+                    trained_model, train_losses, valid_losses = trainer.train(train_loader, valid_loader, epochs=self.epochs)
+
+                    accuracy_valid, _, _ = evaluate_test_set(trained_model, X_valid, y_valid, self.device)
+                    fold_accuracies.append(accuracy_valid)
+                    
+                    if accuracy_valid > best_accuracy:
+                        best_accuracy = accuracy_valid
+                        best_model_state = trained_model.state_dict()
+                        
+                    print(f"✅ Fold {fold+1}/{n_splits} Validation Accuracy: {accuracy_valid:.2f}")
+                    plot_training_curves_by_fold(self.results_path, self.model_name, subject_name, fold, train_losses, valid_losses)
+
+                avg_accuracy = sum(fold_accuracies) / len(fold_accuracies)
+                accuracies.append(avg_accuracy)
+                print(f"\n🎯 Average validation accuracy for {subject_name}: {avg_accuracy:.2f}")
+                
+                self.model.load_state_dict(best_model_state)
+                test_accuracy, y_true_test, y_pred_test = evaluate_test_set(self.model, X_test, y_test, self.device)
+                test_accuracies.append(test_accuracy)
+                
+                all_results[subject_name] = {
+                    'average_validation_accuracy': avg_accuracy,
+                    'test_accuracy': test_accuracy
+                }
+                
+                print(f"🚀 Test Accuracy for {subject_name}: {test_accuracy:.2f}")
+
+                save_results(self.results_path, self.model_name, subject_name, test_accuracy, best_model_state, self.epochs, config.LEARNING_RATE, self.batch_size, avg_accuracy)
+                plot_and_save_confusion_matrix(self.results_path, self.model_name, subject_name, y_true_test, y_pred_test)
+                
+                pbar.update(1)
 
         if accuracies:
             overall_avg_accuracy = sum(accuracies) / len(accuracies)

@@ -1,14 +1,14 @@
 #!/bin/bash
 
-#SBATCH --time=1:00:0
+#SBATCH --time=1-00:00:00
 #SBATCH --ntasks=4
 #SBATCH --mem=32G
 #SBATCH --account=rrg-csubakan
 #SBATCH --gres=gpu:1
 #SBATCH --nodes=1
-#SBATCH --job-name=eeg_job       
-#SBATCH --output=%x_%j.out       
-#SBATCH --error=%x_%j.err        
+#SBATCH --job-name=deep      
+#SBATCH --output=%x_.out       
+#SBATCH --error=%x_.err        
 
 module load StdEnv/2020 gcc/9.3.0 hdf5/1.12.1 python/3.10
 
@@ -18,7 +18,7 @@ START_TIME=$(date +%s)
 
 # Define variables (you can customize these)
 EVALUATION_TYPE="within_session"  # Options: cross_subject or within_session
-MODEL_TYPE="shallow"             # Options: shallow, deep4, eegnet
+MODEL_TYPE="deep"             # Options: shallow, deep4, eegnet, conformer
 SUBJECTS=""  # List of subjects (#--subjects $SUBJECTS \)
 DATA_PATH="./eeg_pipeline_local/data"
 RESULTS_PATH="./eeg_pipeline_local/results"
@@ -27,7 +27,7 @@ VERBOSE="--verbose"              # Add "--verbose" if you want detailed output
 # Execute the main.py script
 python eeg_pipeline_local/main.py \
     --evaluation $EVALUATION_TYPE \
-    --model $MODEL_TYPE \
+    --model $MODEL_TYPE \ 
     --data_path $DATA_PATH \
     --results_path $RESULTS_PATH \
     $VERBOSE
