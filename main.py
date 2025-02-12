@@ -57,7 +57,7 @@ def main():
     # Print the results
     print("\nEvaluation Results:")
     for subject, result in results.items():
-        print(f"Subject: {subject}, Test Accuracy: {result['accuracy_test']:.2f}")
+        print(f"Subject: {subject}, Test Accuracy: {result['test_accuracy']:.2f}")
 
 
 if __name__ == '__main__':

@@ -1,7 +1,7 @@
 
 # Chemins des datasets
-PATH_MCGILL = r"C:/Users/MAREZ10/OneDrive - Université Laval/Bureau/2021_embcp_mcgill"
-PATH_LAVAL = r"C:/Users/MAREZ10/OneDrive - Université Laval/Bureau/2024_eegpainmarkers_laval_v2"
+PATH_MCGILL = r"scratch/2021_embcp_mcgill"
+PATH_LAVAL = r"scratch/2024_eegpainmarkers_laval_v2"
 
 # Dictionnaires de tâches (définissent les événements)
 TASK_DICT_MCGILL = {"auditoryrate": [1, "audio"],
@@ -19,7 +19,7 @@ TASK_DICT_LAVAL = {
 EVENTS = {"audio": 1, "pain": 2}
 
 # Hyperparamètres d'entraînement
-EPOCHS = 100
+EPOCHS = 300
 LEARNING_RATE = 0.0001
 BATCH_SIZE = 32
 DEVICE = 'cuda'
