@@ -139,8 +139,8 @@ class WithinSession:
         if accuracies:
             overall_avg_accuracy = sum(accuracies) / len(accuracies)
             overall_test_accuracy = sum(test_accuracies) / len(test_accuracies)
-            print(f"\n🔥 Overall average validation accuracy: {overall_avg_accuracy:.2f}")
-            print(f"🎯 Final test set accuracy across all subjects: {overall_test_accuracy:.2f}")
+            print(f"\n🔥 Overall average validation accuracy: {overall_avg_accuracy:.5f}")
+            print(f"🎯 Final test set accuracy across all subjects: {overall_test_accuracy:.5f}")
 
         return all_results
 

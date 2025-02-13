@@ -27,7 +27,7 @@ VERBOSE="--verbose"              # Add "--verbose" if you want detailed output
 # Execute the main.py script
 python eeg_pipeline_local/main.py \
     --evaluation $EVALUATION_TYPE \
-    --model $MODEL_TYPE \ 
+    --model $MODEL_TYPE \
     --data_path $DATA_PATH \
     --results_path $RESULTS_PATH \
     $VERBOSE
