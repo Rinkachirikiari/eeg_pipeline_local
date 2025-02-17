@@ -3,16 +3,18 @@ import torch
 import copy
 from tqdm import tqdm
 from sklearn.model_selection import train_test_split, StratifiedKFold
+from sklearn.metrics import accuracy_score
 from pipeline.train import EEGModelTrainer
+from pipeline.train_ml import train_ml_model
 import config
 from utils.plot_utils import plot_training_curves_by_fold, plot_and_save_confusion_matrix
-from utils.save_utils import save_results
+from utils.save_utils import save_results, save_results_ml
 from utils.data_utils import load_subject_data, prepare_dataloaders, evaluate_test_set
 from utils.train_utils import EarlyStopping
 import torch.optim.lr_scheduler as lr_scheduler
 
 class WithinSession:
-    def __init__(self, model, model_name, data_path='./data', results_path='./results', verbose=True):
+    def __init__(self, model, model_name, data_path='./data', results_path='./results', verbose=True, is_ml_model=False):
         """
         WithinSession evaluation mode using hyperparameters from config.py.
 
@@ -21,12 +23,14 @@ class WithinSession:
             data_path: Path to the directory containing EEG data.
             results_path: Path to the directory where results will be saved.
             verbose: If True, print results for each participant.
+            is_ml_model: If True, indicates the use of a scikit-learn model instead of Pytorch
         """
         self.model = model
         self.model_name = model_name
         self.data_path = data_path
         self.results_path = results_path
         self.verbose = verbose
+        self.is_ml_model = is_ml_model
 
         # Hyperparameters from config.py
         self.train_size = config.TRAIN_SIZE
@@ -41,14 +45,26 @@ class WithinSession:
         self.label_mapping = {1: 0, 2: 1}
         self.results = {}  # Stores training results
         
-        # ✅ Sauvegarde de l’état initial du modèle
-        self.initial_state = copy.deepcopy(self.model.state_dict())
+        # ✅ Save initial state of model
+        if not self.is_ml_model:
+            self.initial_state = copy.deepcopy(self.model.state_dict())
         
         # Create results folder if it does not exist
         os.makedirs(self.results_path, exist_ok=True)
         
 
     def run(self, subject_names=None, n_splits=3, test_size=0.15):
+        """
+        Runs within-session evaluation for each subject using cross-validation (if applicable).
+
+        Args:
+            subject_names: List of subject names to evaluate. If None, all subjects are used.
+            n_splits: Number of folds for cross-validation (for ML models).
+            test_size: Percentage of data reserved for testing.
+
+        Returns:
+            all_results: Dictionary of validation and test accuracy for each subject.
+        """
         if subject_names is None:
             subject_names = self._get_available_subjects()
         elif isinstance(subject_names, str):
@@ -80,48 +96,74 @@ class WithinSession:
 
                 for fold, (train_idx, valid_idx) in enumerate(skf.split(X_train_valid, y_train_valid)):
                     
-                    # ✅ Restaurer les poids initiaux sans recréer l'instance
-                    self.model.load_state_dict(self.initial_state)
-                    self.model.to(self.device)
-                    
-                    print(f"\n🔍 Running fold {fold+1}/{n_splits} for subject {subject_name}")
-
-                    X_train, X_valid = X_train_valid[train_idx], X_train_valid[valid_idx]
-                    y_train, y_valid = y_train_valid[train_idx], y_train_valid[valid_idx]
-
-                    train_loader, valid_loader = prepare_dataloaders(X_train, y_train, X_valid, y_valid, self.batch_size)
-
-                    early_stopping = EarlyStopping(patience=config.PATIENCE, min_delta=0.0005)
-                    optimizer = torch.optim.Adam(self.model.parameters(), lr=config.LEARNING_RATE)
-                    scheduler = lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=10, verbose=True)
-
-                    trainer = EEGModelTrainer(
-                        model=self.model,
-                        criterion=torch.nn.CrossEntropyLoss(),
-                        optimizer=optimizer,
-                        device=self.device,
-                        early_stopping=early_stopping,
-                        scheduler=scheduler
-                    )
-
-                    trained_model, train_losses, valid_losses = trainer.train(train_loader, valid_loader, epochs=self.epochs)
-
-                    accuracy_valid, _, _ = evaluate_test_set(trained_model, X_valid, y_valid, self.device)
-                    fold_accuracies.append(accuracy_valid)
-                    
-                    if accuracy_valid > best_accuracy:
-                        best_accuracy = accuracy_valid
-                        best_model_state = trained_model.state_dict()
+                    if self.is_ml_model:
                         
-                    print(f"✅ Fold {fold+1}/{n_splits} Validation Accuracy: {accuracy_valid:.2f}")
-                    plot_training_curves_by_fold(self.results_path, self.model_name, subject_name, fold, train_losses, valid_losses)
+                        model_fold = copy.deepcopy(self.model)
+                        print(f"\n🔍 Running fold {fold+1}/{n_splits} for subject {subject_name}")
+                        
+                        X_train, X_valid = X_train_valid[train_idx], X_train_valid[valid_idx]
+                        y_train, y_valid = y_train_valid[train_idx], y_train_valid[valid_idx]
+                        
+                        result = train_ml_model(model_fold, X_train, y_train, X_valid, y_valid)
+                        fold_accuracies.append(result["valid_accuracy"])
+                        
+                        print(f"✅ Fold {fold+1}/{n_splits} Validation Accuracy: {result['valid_accuracy']:.5f}")
+                        
+                        if result["valid_accuracy"] > best_accuracy:
+                            best_accuracy = result["valid_accuracy"]
+                            best_model = result["trained_model"]
+
+                    else:
+                        self.model.load_state_dict(self.initial_state)
+                        self.model.to(self.device)
+                    
+                        print(f"\n🔍 Running fold {fold+1}/{n_splits} for subject {subject_name}")
+
+                        X_train, X_valid = X_train_valid[train_idx], X_train_valid[valid_idx]
+                        y_train, y_valid = y_train_valid[train_idx], y_train_valid[valid_idx]
+
+                        train_loader, valid_loader = prepare_dataloaders(X_train, y_train, X_valid, y_valid, self.batch_size)
+
+                        early_stopping = EarlyStopping(patience=config.PATIENCE, min_delta=0.0005)
+                        optimizer = torch.optim.Adam(self.model.parameters(), lr=config.LEARNING_RATE)
+                        scheduler = lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=10, verbose=True)
+
+                        trainer = EEGModelTrainer(
+                            model=self.model,
+                            criterion=torch.nn.CrossEntropyLoss(),
+                            optimizer=optimizer,
+                            device=self.device,
+                            early_stopping=early_stopping,
+                            scheduler=scheduler
+                        )
+
+                        trained_model, train_losses, valid_losses = trainer.train(train_loader, valid_loader, epochs=self.epochs)
+
+                        accuracy_valid, _, _ = evaluate_test_set(trained_model, X_valid, y_valid, self.device)
+                        fold_accuracies.append(accuracy_valid)
+                        
+                        if accuracy_valid > best_accuracy:
+                            best_accuracy = accuracy_valid
+                            best_model = trained_model
+                            best_model_state = trained_model.state_dict()
+                            
+                        print(f"✅ Fold {fold+1}/{n_splits} Validation Accuracy: {accuracy_valid:.5f}")
+                        plot_training_curves_by_fold(self.results_path, self.model_name, subject_name, fold, train_losses, valid_losses)
 
                 avg_accuracy = sum(fold_accuracies) / len(fold_accuracies)
                 accuracies.append(avg_accuracy)
-                print(f"\n🎯 Average validation accuracy for {subject_name}: {avg_accuracy:.2f}")
+                print(f"\n🎯 Average validation accuracy for {subject_name}: {avg_accuracy:.5f}")
                 
-                self.model.load_state_dict(best_model_state)
-                test_accuracy, y_true_test, y_pred_test = evaluate_test_set(self.model, X_test, y_test, self.device)
+                if self.is_ml_model:
+                    X_test = X_test.cpu().numpy().reshape(X_test.shape[0], -1)  
+                    y_true_test = y_test.cpu().numpy()
+                    y_pred_test = best_model.predict(X_test).reshape(-1)
+                    test_accuracy = accuracy_score(y_true_test, y_pred_test)
+                    save_results_ml(self.results_path, self.model_name, subject_name, test_accuracy, best_model, avg_accuracy)
+                else:
+                    test_accuracy, y_true_test, y_pred_test = evaluate_test_set(best_model, X_test, y_test, self.device)
+                    save_results(self.results_path, self.model_name, subject_name, test_accuracy, best_model_state, self.epochs, config.LEARNING_RATE, self.batch_size, avg_accuracy)
+
                 test_accuracies.append(test_accuracy)
                 
                 all_results[subject_name] = {
@@ -129,9 +171,8 @@ class WithinSession:
                     'test_accuracy': test_accuracy
                 }
                 
-                print(f"🚀 Test Accuracy for {subject_name}: {test_accuracy:.2f}")
+                print(f"🚀 Test Accuracy for {subject_name}: {test_accuracy:.5f}")
 
-                save_results(self.results_path, self.model_name, subject_name, test_accuracy, best_model_state, self.epochs, config.LEARNING_RATE, self.batch_size, avg_accuracy)
                 plot_and_save_confusion_matrix(self.results_path, self.model_name, subject_name, y_true_test, y_pred_test)
                 
                 pbar.update(1)
@@ -139,8 +180,8 @@ class WithinSession:
         if accuracies:
             overall_avg_accuracy = sum(accuracies) / len(accuracies)
             overall_test_accuracy = sum(test_accuracies) / len(test_accuracies)
-            print(f"\n🔥 Overall average validation accuracy: {overall_avg_accuracy:.2f}")
-            print(f"🎯 Final test set accuracy across all subjects: {overall_test_accuracy:.2f}")
+            print(f"\n🔥 Overall average validation accuracy: {overall_avg_accuracy:.5f}")
+            print(f"🎯 Final test set accuracy across all subjects: {overall_test_accuracy:.5f}")
 
         return all_results
 
