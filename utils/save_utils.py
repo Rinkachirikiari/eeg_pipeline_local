@@ -1,6 +1,7 @@
 import os
 import torch
 import json
+import joblib
 
 def save_results(results_path, model_name, session_name, accuracy_test, model_state_dict, epochs, learning_rate, batch_size, avg_validation_accuracy="None"):
     """
@@ -36,3 +37,35 @@ def save_results(results_path, model_name, session_name, accuracy_test, model_st
         json.dump(results, f, indent=4)
 
     print(f"Results saved for {session_name} in {session_folder}")
+
+def save_results_ml(results_path, model_name, session_name, accuracy_test, model, validation_accuracy):
+    """
+    Saves the test accuracy and the trained ML model.
+
+    Args:
+        results_path: Path where the results should be saved.
+        model_name: Name of the model.
+        session_name: Name of the session.
+        accuracy_test: Test accuracy.
+        model: Trained machine learning model.
+        validation_accuracy: Best validation accuracy.
+    """
+    session_folder = os.path.join(results_path, model_name, session_name)
+    os.makedirs(session_folder, exist_ok=True)
+
+    # Save model using joblib
+    model_filename = os.path.join(session_folder, f"{model_name}_best_model.joblib")
+    joblib.dump(model, model_filename)
+    
+    # Save results as JSON
+    results = {
+        "model_name": model_name,
+        "validation_accuracy": validation_accuracy,
+        "test_accuracy": accuracy_test
+    }
+    results_filename = os.path.join(session_folder, f"{session_name}_results.json")
+    
+    with open(results_filename, "w") as f:
+        json.dump(results, f, indent=4)
+
+    print(f"✅ ML Results saved for {session_name} in {results_filename}")
