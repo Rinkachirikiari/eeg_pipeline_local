@@ -134,6 +134,7 @@ def evaluate_test_set(model, X_test, y_test, device='cuda'):
     Returns:
         Test accuracy and predicted labels.
     """
+    model.to(device)
     X_test_tensor = X_test.to(device)
 
     with torch.no_grad():
