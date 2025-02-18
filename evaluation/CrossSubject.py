@@ -1,13 +1,13 @@
 import os
 import torch
 import glob
-import mne
+import json
 import pytorch_lightning as pl
 from sklearn.model_selection import train_test_split
 from pytorch_lightning.callbacks import ModelCheckpoint, EarlyStopping
 from pipeline.train import EEGModelLightning
 import config
-from utils.plot_utils import plot_and_save_confusion_matrix
+from utils.plot_utils import plot_and_save_confusion_matrix, plot_training_loss
 from utils.save_utils import save_results
 from utils.data_utils import load_subject_data, prepare_dataloaders, evaluate_test_set
 
@@ -123,6 +123,34 @@ class CrossSubject:
             checkpoint_dir: Répertoire des checkpoints.
             latest_ckpt: Chemin du dernier checkpoint disponible (ou None).
         """
+        train_losses = []
+        val_losses = []
+        start_epoch = 0
+        
+        subject_results_dir = os.path.join(self.results_path, self.model_name, excluded_subject)
+        os.makedirs(subject_results_dir, exist_ok=True)
+        loss_file = os.path.join(subject_results_dir, "loss_history.json")
+        
+        if latest_ckpt:
+            try:
+                start_epoch = int(latest_ckpt.split("-")[-2]) + 1  # 🔹 Extraire l'époque depuis le checkpoint
+                print(f"⏳ Reprise de l'entraînement à l'époque {start_epoch} pour {excluded_subject}")
+            except ValueError:
+                print("⚠️ Impossible d'extraire l'époque du checkpoint, reprise à 0.")
+
+    # 🔹 Charger l'historique des pertes si un checkpoint existe
+        if os.path.exists(loss_file):
+            with open(loss_file, "r") as f:
+                loss_data = json.load(f)
+                train_losses = loss_data.get("train_losses", [])
+                val_losses = loss_data.get("val_losses", [])
+                
+             # 🔹 Supprimer les valeurs des pertes après l'époque de reprise
+            train_losses = train_losses[:start_epoch]
+            val_losses = val_losses[:start_epoch]
+            print(f"📂 Chargement et ajustement de l'historique des pertes pour {excluded_subject}.")
+
+        
         for train_subject in subject_names:
             if train_subject == excluded_subject:
                 continue
@@ -160,6 +188,22 @@ class CrossSubject:
             )
 
             trainer.fit(model, train_loader, valid_loader, ckpt_path=latest_ckpt if latest_ckpt else None)
+            
+            train_loss_history = trainer.logged_metrics.get("train_loss", torch.tensor([]))
+            val_loss_history = trainer.logged_metrics.get("val_loss", torch.tensor([]))
+
+            if train_loss_history.numel() > 0:
+                train_losses.append(train_loss_history.item())
+
+            if val_loss_history.numel() > 0:
+                val_losses.append(val_loss_history.item())
+
+            # 🔹 Sauvegarder les pertes mises à jour
+        with open(loss_file, "w") as f:
+            json.dump({"train_losses": train_losses, "val_losses": val_losses}, f)
+        print(f"💾 Sauvegarde des pertes en cours pour {excluded_subject}.")
+                
+        plot_training_loss(self.results_path, self.model_name, excluded_subject, train_losses, val_losses)
 
     def _initialize_model(self):
         """Initialise un modèle neuf."""
