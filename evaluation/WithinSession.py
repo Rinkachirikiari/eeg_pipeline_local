@@ -155,10 +155,18 @@ class WithinSession:
                 print(f"\n🎯 Average validation accuracy for {subject_name}: {avg_accuracy:.5f}")
                 
                 if self.is_ml_model:
-                    X_test = X_test.cpu().numpy().reshape(X_test.shape[0], -1)  
-                    y_true_test = y_test.cpu().numpy()
+                    
+                    requires_covariance = hasattr(best_model, 'transform') or any(key in str(best_model).lower() for key in ["mdm", "tslr", "csp"])
+                    
+                    if not requires_covariance:
+                        X_test = X_test.cpu().numpy().reshape(X_test.shape[0], -1)
+                    else:
+                        X_test = X_test.cpu().numpy()
+                        
+                    y_true_test = y_test.cpu().numpy().reshape(-1) if isinstance(y_test, torch.Tensor) else y_test.reshape(-1)
                     y_pred_test = best_model.predict(X_test).reshape(-1)
                     test_accuracy = accuracy_score(y_true_test, y_pred_test)
+    
                     save_results_ml(self.results_path, self.model_name, subject_name, test_accuracy, best_model, avg_accuracy)
                 else:
                     test_accuracy, y_true_test, y_pred_test = evaluate_test_set(best_model, X_test, y_test, self.device)
