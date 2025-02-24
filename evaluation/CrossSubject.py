@@ -10,6 +10,7 @@ import config
 from utils.plot_utils import plot_and_save_confusion_matrix, plot_training_loss
 from utils.save_utils import save_results
 from utils.data_utils import load_subject_data, prepare_dataloaders, evaluate_test_set
+from utils.train_utils import LossLoggerCallback
 
 
 class CrossSubject:
@@ -129,7 +130,6 @@ class CrossSubject:
         
         subject_results_dir = os.path.join(self.results_path, self.model_name, excluded_subject)
         os.makedirs(subject_results_dir, exist_ok=True)
-        loss_file = os.path.join(subject_results_dir, "loss_history.json")
         
         if latest_ckpt:
             try:
@@ -138,34 +138,29 @@ class CrossSubject:
             except ValueError:
                 print("⚠️ Impossible d'extraire l'époque du checkpoint, reprise à 0.")
 
-    # 🔹 Charger l'historique des pertes si un checkpoint existe
-        if os.path.exists(loss_file):
-            with open(loss_file, "r") as f:
-                loss_data = json.load(f)
-                train_losses = loss_data.get("train_losses", [])
-                val_losses = loss_data.get("val_losses", [])
-                
-             # 🔹 Supprimer les valeurs des pertes après l'époque de reprise
-            train_losses = train_losses[:start_epoch]
-            val_losses = val_losses[:start_epoch]
-            print(f"📂 Chargement et ajustement de l'historique des pertes pour {excluded_subject}.")
-
+        X_train_all, y_train_all = [], []
         
         for train_subject in subject_names:
             if train_subject == excluded_subject:
                 continue
 
-            print(f"\n{'-'*50}")
-            print(f"🔄 Entraînement sur le sujet : {train_subject}")
-            print(f"{'-'*50}")
+            X_sub, y_sub = load_subject_data(train_subject, self.data_path, self.label_mapping)
+            X_train_all.append(X_sub)
+            y_train_all.append(y_sub)
+            
+        # 🔄 Concaténation de toutes les données
+        X_train_all = torch.cat(X_train_all, dim=0)  
+        y_train_all = torch.cat(y_train_all, dim=0)
 
-            # Charger les données d'entraînement et validation
-            X_train, y_train = load_subject_data(train_subject, self.data_path, self.label_mapping)
-            X_train, X_valid, y_train, y_valid = train_test_split(X_train, y_train, test_size=self.valid_size, random_state=config.RANDOM_STATE)
-            train_loader, valid_loader = prepare_dataloaders(X_train, y_train, X_valid, y_valid, self.batch_size)
+        X_train, X_valid, y_train, y_valid = train_test_split(
+        X_train_all, y_train_all, test_size=self.valid_size, random_state=config.RANDOM_STATE
+        )
+        
+        # 🔹 Création d'un seul DataLoader
+        train_loader, valid_loader = prepare_dataloaders(X_train, y_train, X_valid, y_valid, self.batch_size)
 
-            # Callbacks pour le modèle
-            checkpoint_callback = ModelCheckpoint(
+            
+        checkpoint_callback = ModelCheckpoint(
                 monitor="val_loss",
                 dirpath=checkpoint_dir,
                 filename=f"cross_subject-{excluded_subject}-{{epoch:02d}}-{{val_loss:.5f}}",
@@ -173,35 +168,25 @@ class CrossSubject:
                 mode="min"
             )
 
-            early_stop_callback = EarlyStopping(
+        early_stop_callback = EarlyStopping(
                 monitor="val_loss",
                 patience=config.PATIENCE,
                 mode="min"
             )
-
-            # Entraînement
-            trainer = pl.Trainer(
+        
+        loss_logger = LossLoggerCallback(self.results_path, self.model_name, excluded_subject)
+    
+        trainer = pl.Trainer(
                 max_epochs=self.epochs,
-                callbacks=[checkpoint_callback, early_stop_callback],
+                callbacks=[checkpoint_callback, early_stop_callback, loss_logger],
                 default_root_dir=self.results_path,
                 accelerator="gpu" if torch.cuda.is_available() else "cpu"
             )
 
-            trainer.fit(model, train_loader, valid_loader, ckpt_path=latest_ckpt if latest_ckpt else None)
+        trainer.fit(model, train_loader, valid_loader, ckpt_path=latest_ckpt if latest_ckpt else None)
             
-            train_loss_history = trainer.logged_metrics.get("train_loss", torch.tensor([]))
-            val_loss_history = trainer.logged_metrics.get("val_loss", torch.tensor([]))
-
-            if train_loss_history.numel() > 0:
-                train_losses.append(train_loss_history.item())
-
-            if val_loss_history.numel() > 0:
-                val_losses.append(val_loss_history.item())
-
-            # 🔹 Sauvegarder les pertes mises à jour
-        with open(loss_file, "w") as f:
-            json.dump({"train_losses": train_losses, "val_losses": val_losses}, f)
-        print(f"💾 Sauvegarde des pertes en cours pour {excluded_subject}.")
+        train_losses = loss_logger.train_losses
+        val_losses = loss_logger.val_losses
                 
         plot_training_loss(self.results_path, self.model_name, excluded_subject, train_losses, val_losses)
 
