@@ -1,6 +1,6 @@
 #!/bin/bash
 
-#SBATCH --time=1-00:00:00
+#SBATCH --time=7-00:00:00
 #SBATCH --ntasks=4
 #SBATCH --mem=32G
 #SBATCH --account=rrg-csubakan
@@ -17,7 +17,7 @@ source moabb-1.0.0/ENV_2020/bin/activate
 START_TIME=$(date +%s)
 
 # Define variables (you can customize these)
-EVALUATION_TYPE="within_session"  # Options: cross_subject or within_session
+EVALUATION_TYPE="cross_subject"  # Options: cross_subject or within_session
 MODEL_TYPE="shallow"             # Options: shallow, deep4, eegnet, conformer
 SUBJECTS=""  # List of subjects (#--subjects $SUBJECTS \)
 DATA_PATH="./eeg_pipeline_local/data"
