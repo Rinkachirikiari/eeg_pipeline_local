@@ -77,3 +77,29 @@ def plot_and_save_confusion_matrix(results_path, model_name, subject_name, y_tru
     # Save the figure
     plt.savefig(os.path.join(session_folder, f"{subject_name}_confusion_matrix.png"))
     plt.close()
+
+
+def plot_training_loss(results_path, model_name, subject_name, train_losses, val_losses):
+        """
+        Affiche la courbe de la loss d'entraînement et de validation moyenne sur tous les sujets.
+        """
+        train_losses = np.array(train_losses)  
+        val_losses = np.array(val_losses)
+
+        # Calcul de la moyenne
+
+        plt.figure(figsize=(8, 6))
+        plt.plot(train_losses, label="Train Loss", linestyle="-", marker="o")
+        plt.plot(val_losses, label="Validation Loss", linestyle="-.", marker="s")
+        plt.xlabel("Subjects")
+        plt.ylabel("Loss")
+        plt.title("Average Loss on Cross-Subject Evaluation")
+        plt.legend()
+        plt.grid(True)
+        
+        save_dir = os.path.join(results_path, model_name, subject_name)
+        os.makedirs(save_dir, exist_ok=True)
+
+        save_path = os.path.join(save_dir, "cross_subject_loss_curve.png")
+        plt.savefig(save_path)
+        plt.close()
