@@ -197,8 +197,16 @@ class CrossSubject:
         return model
 
     def _get_available_subjects(self):
-        """Récupère la liste des sujets disponibles."""
-        return [name for name in os.listdir(self.data_path) if os.path.isdir(os.path.join(self.data_path, name))]
+            """
+            Helper function to retrieve available subject folders.
+
+            Returns:
+                List of subject folder names.
+            """
+            return [
+                name for name in os.listdir(self.data_path)
+                if os.path.isdir(os.path.join(self.data_path, name)) and not name.startswith('__')
+            ]
 
     def _get_latest_checkpoint(self, checkpoint_dir, excluded_subject):
         """Récupère le dernier checkpoint sauvegardé pour un sujet donné."""
