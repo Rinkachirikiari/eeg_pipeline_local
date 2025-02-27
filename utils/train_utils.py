@@ -24,12 +24,12 @@ class EarlyStopping:
     def __call__(self, val_loss):
         if val_loss < self.best_loss - self.min_delta:
             self.best_loss = val_loss
-            self.counter = 0  # Reset counter if improvement
+            self.counter = 0  
         else:
-            self.counter += 1  # Increment counter if no improvement
+            self.counter += 1  
 
         if self.counter >= self.patience:
-            self.early_stop = True  # Stop training
+            self.early_stop = True  
 
         return self.early_stop
 
@@ -76,7 +76,7 @@ class LossLoggerCallback(pl.Callback):
             
     def on_validation_epoch_end(self, trainer, pl_module):
         """Récupère la perte de validation après chaque époque et l'enregistre."""
-        val_loss = trainer.callback_metrics.get("val_loss")  # 🔥 Récupération correcte
+        val_loss = trainer.callback_metrics.get("val_loss") 
 
         if val_loss is not None:
             val_loss = float(val_loss.item())
