@@ -32,8 +32,7 @@ class CrossSubject:
         self.verbose = verbose
 
         # Hyperparameters
-        self.train_size = config.TRAIN_SIZE
-        self.valid_size = config.VALID_SIZE
+        self.valid_size = config.CROSS_VALID_SIZE
         self.epochs = config.EPOCHS
         self.batch_size = config.BATCH_SIZE
         self.learning_rate = config.LEARNING_RATE
@@ -137,27 +136,36 @@ class CrossSubject:
                 print(f"⏳ Reprise de l'entraînement à l'époque {start_epoch} pour {excluded_subject}")
             except ValueError:
                 print("⚠️ Impossible d'extraire l'époque du checkpoint, reprise à 0.")
+                
+        # 🔹 Exclure le sujet de test
+        train_subjects = [subj for subj in subject_names if subj != excluded_subject]
 
-        X_train_all, y_train_all = [], []
+        # 🔹 Split des sujets en `train` et `valid`
+        train_subs, valid_subs = train_test_split(train_subjects, test_size=self.valid_size, random_state=config.RANDOM_STATE)
+
+        print(f"👥 Sujets entraînement: {train_subs}")
+        print(f"🧐 Sujets validation: {valid_subs}")
+
+        X_train_all, y_train_all, X_valid_all, y_valid_all = [], [], [], []
         
-        for train_subject in subject_names:
-            if train_subject == excluded_subject:
-                continue
-
+        for train_subject in train_subs:
             X_sub, y_sub = load_subject_data(train_subject, self.data_path, self.label_mapping)
             X_train_all.append(X_sub)
             y_train_all.append(y_sub)
+
+        for valid_subject in valid_subs:
+            X_sub, y_sub = load_subject_data(valid_subject, self.data_path, self.label_mapping)
+            X_valid_all.append(X_sub)
+            y_valid_all.append(y_sub)
             
         # 🔄 Concaténation de toutes les données
-        X_train_all = torch.cat(X_train_all, dim=0)  
+        X_train_all = torch.cat(X_train_all, dim=0)
         y_train_all = torch.cat(y_train_all, dim=0)
+        X_valid_all = torch.cat(X_valid_all, dim=0)
+        y_valid_all = torch.cat(y_valid_all, dim=0)
 
-        X_train, X_valid, y_train, y_valid = train_test_split(
-        X_train_all, y_train_all, test_size=self.valid_size, random_state=config.RANDOM_STATE
-        )
-        
         # 🔹 Création d'un seul DataLoader
-        train_loader, valid_loader = prepare_dataloaders(X_train, y_train, X_valid, y_valid, self.batch_size)
+        train_loader, valid_loader = prepare_dataloaders(X_train_all, y_train_all, X_valid_all, y_valid_all, self.batch_size)
 
             
         checkpoint_callback = ModelCheckpoint(
