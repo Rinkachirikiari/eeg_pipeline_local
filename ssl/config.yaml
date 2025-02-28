@@ -1,0 +1,6 @@
+ssl_method: "SimCLR"  # Choisir entre SimCLR, MoCo, BYOL
+batch_size: 128
+epochs_ssl: 50
+epochs_finetune: 30
+learning_rate: 0.001
+dataset_path: "./data"
