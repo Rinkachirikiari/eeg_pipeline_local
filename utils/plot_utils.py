@@ -77,3 +77,49 @@ def plot_and_save_confusion_matrix(results_path, model_name, subject_name, y_tru
     # Save the figure
     plt.savefig(os.path.join(session_folder, f"{subject_name}_confusion_matrix.png"))
     plt.close()
+
+
+import os
+import numpy as np
+import matplotlib.pyplot as plt
+
+def plot_training_loss(results_path, model_name, subject_name, train_losses, val_losses):
+    """
+    Trace et sauvegarde l'évolution de la perte d'entraînement et de validation à travers les époques.
+
+    Args:
+        results_path (str): Dossier où stocker les résultats.
+        model_name (str): Nom du modèle.
+        subject_name (str): Sujet exclu en validation (cross-subject).
+        train_losses (list): Liste des pertes d'entraînement par époque.
+        val_losses (list): Liste des pertes de validation par époque.
+    """
+
+    if not train_losses or not val_losses:
+        print("❌ Erreur: Impossible de tracer la courbe de loss car les listes de pertes sont vides.")
+        return
+
+    min_length = min(len(train_losses), len(val_losses))
+    train_losses = train_losses[:min_length]
+    val_losses = val_losses[:min_length]
+
+    epochs = np.arange(1, min_length + 1)  
+
+    plt.figure(figsize=(10, 6))
+    plt.plot(epochs, train_losses, label="Train Loss", linestyle="-", marker="o", markersize=5)
+    plt.plot(epochs, val_losses, label="Validation Loss", linestyle="-.", marker="s", markersize=5)
+
+    plt.xlabel("Epochs")
+    plt.ylabel("Loss")
+    plt.title(f"Training and Validation Loss for {subject_name}")
+    plt.legend()
+    plt.grid(True)
+
+    save_dir = os.path.join(results_path, model_name, subject_name)
+    os.makedirs(save_dir, exist_ok=True)
+
+    save_path = os.path.join(save_dir, "cross_subject_loss_curve.png")
+    plt.savefig(save_path, dpi=300)  
+
+    plt.close()  
+
