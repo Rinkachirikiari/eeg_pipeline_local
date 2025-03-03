@@ -9,7 +9,7 @@ from pipeline.train import EEGModelLightning
 import config
 from utils.plot_utils import plot_and_save_confusion_matrix, plot_training_loss
 from utils.save_utils import save_results
-from utils.data_utils import load_subject_data, prepare_dataloaders, evaluate_test_set
+from utils.data_utils import load_subject_data, prepare_dataloader, evaluate_test_set
 from utils.train_utils import LossLoggerCallback
 
 
@@ -165,7 +165,9 @@ class CrossSubject:
         y_valid_all = torch.cat(y_valid_all, dim=0)
 
         # 🔹 Création d'un seul DataLoader
-        train_loader, valid_loader = prepare_dataloaders(X_train_all, y_train_all, X_valid_all, y_valid_all, self.batch_size)
+        train_loader, valid_loader = prepare_dataloader(X_train_all, y_train_all, X_valid_all, y_valid_all, self.batch_size)
+        train_loader = prepare_dataloader(X_train_all, y_train_all, self.batch_size, shuffle=True, model_type=self.model_name)
+        valid_loader = prepare_dataloader(X_valid_all, y_valid_all, self.batch_size, shuffle=False, model_type=self.model_name)
 
             
         checkpoint_callback = ModelCheckpoint(
