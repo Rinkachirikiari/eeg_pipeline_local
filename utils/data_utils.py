@@ -5,6 +5,9 @@ import numpy as np
 from collections import Counter
 from sklearn.metrics import accuracy_score
 
+import datasets.GGNDataset
+
+
 def map_labels(labels, label_mapping):
     """
     Maps original labels to corresponding values.
@@ -17,6 +20,7 @@ def map_labels(labels, label_mapping):
         Tensor of mapped labels.
     """
     return torch.tensor([label_mapping[label.item()] for label in labels], dtype=torch.long)
+
 
 def eeg_to_tensor(epochs, label_mapping):
     """
@@ -63,7 +67,6 @@ def load_session_files_cross_session(session_folder, label_mapping):
     return X_train, y_train, X_test, y_test
 
 
-
 def load_subject_data(subject_name, data_path, label_mapping):
     """
     Loads EEG data for both sessions of a single subject.
@@ -95,7 +98,7 @@ def load_subject_data(subject_name, data_path, label_mapping):
         all_X.append(X)
         all_y.append(y)
 
-    if not all_X:  
+    if not all_X:
         raise FileNotFoundError(f"🚨 No session files found for {subject_name} in {subject_folder}")
 
     X_combined = torch.cat(all_X, dim=0)
@@ -103,50 +106,92 @@ def load_subject_data(subject_name, data_path, label_mapping):
 
     return X_combined, y_combined
 
-def prepare_dataloaders(X_train, y_train, X_valid, y_valid, batch_size):
+
+def prepare_dataloader(features, labels, batch_size=32, shuffle=False, model_type=None):
     """
-    Prepares DataLoaders for training and validation.
+    Creates a single DataLoader for a given set of features and labels.
 
     Args:
-        X_train, y_train: Training data and labels.
-        X_valid, y_valid: Validation data and labels.
-        batch_size: Size of each batch during training.
+        features: Input features (X)
+        labels: Target labels (y)
+        batch_size: Batch size for the dataloader
+        shuffle: Whether to shuffle the data
+        model_type: Type of model (e.g., 'GGN' or None)
 
     Returns:
-        train_loader and valid_loader for batch processing.
+        A DataLoader for the provided data
     """
-    train_dataset = torch.utils.data.TensorDataset(X_train, y_train)
-    valid_dataset = torch.utils.data.TensorDataset(X_valid, y_valid)
-    train_loader = torch.utils.data.DataLoader(train_dataset, batch_size=batch_size, shuffle=True, pin_memory=True)
-    valid_loader = torch.utils.data.DataLoader(valid_dataset, batch_size=batch_size, shuffle=False, pin_memory=True)
-    return train_loader, valid_loader
+    if features is None or labels is None:
+        return None
 
-def evaluate_test_set(model, X_test, y_test, device='cuda'):
+    # Create appropriate dataset based on model type
+    if model_type == 'GGN':
+        epoch_topology = torch.load('data/combined_topology.pt')
+        dataset = datasets.GGNDataset.GGNDataset(features, epoch_topology, labels)
+    else:
+        dataset = torch.utils.data.TensorDataset(features, labels)
+
+    # Create and return dataloader
+    return torch.utils.data.DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        pin_memory=True
+    )
+
+
+def load_topology():
+    return torch.load('data/combined_topology.pt')
+
+
+def evaluate_test_set(model, loader, device='cuda', model_type=None):
     """
-    Evaluates the model on the test set.
+       Evaluates the model using a data loader.
 
-    Args:
-        model: The trained model.
-        X_test, y_test: Test data and labels.
-        device: Device to run the model (CPU or GPU).
-        label_mapping: Dictionary mapping original labels to new values.
+       Args:
+           model: The trained model.
+           loader: DataLoader for the evaluation data.
+           device: Device to run the model (CPU or GPU).
+           model_type: Type of the model.
 
-    Returns:
-        Test accuracy and predicted labels.
-    """
+       Returns:
+           Accuracy score and predicted labels.
+       """
     model.to(device)
-    X_test_tensor = X_test.to(device)
+    model.eval()
+
+    all_preds = []
+    all_labels = []
 
     with torch.no_grad():
-        y_pred_test = model(X_test_tensor).argmax(axis=1).cpu().numpy()
+        if model_type == 'GGN':
+            for X_batch, topology, y_batch in loader:
+                X_batch = X_batch.to(device)
+                topology = topology.to(device)
+                y_batch = y_batch.to(device)
 
-    accuracy_test = accuracy_score(y_test.cpu().numpy(), y_pred_test)
-    return accuracy_test, y_test.cpu().numpy(), y_pred_test
+                outputs = model(X_batch, topology)
+                _, preds = torch.max(outputs, 1)
+
+                all_preds.extend(preds.cpu().numpy())
+                all_labels.extend(y_batch.cpu().numpy())
+        else:
+            for inputs, labels in loader:
+                inputs = inputs.to(device)
+                labels = labels.to(device)
+
+                outputs = model(inputs)
+                _, preds = torch.max(outputs, 1)
+
+                all_preds.extend(preds.cpu().numpy())
+                all_labels.extend(labels.cpu().numpy())
+
+    accuracy = accuracy_score(all_labels, all_preds)
+    return accuracy, np.array(all_labels), np.array(all_preds)
 
 
 def count_classes(y):
-    
     if isinstance(y, torch.Tensor):
-        y = y.cpu().numpy()  
-    y = [int(label) for label in y]  
+        y = y.cpu().numpy()
+    y = [int(label) for label in y]
     return dict(Counter(y))
