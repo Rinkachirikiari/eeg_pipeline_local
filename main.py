@@ -117,7 +117,7 @@ def main():
 if __name__ == '__main__':
     #main()
     run_from_ide(
-     evaluation='within_session',
+     evaluation='cross_subject',
      model='GGN',
      verbose=True
     )

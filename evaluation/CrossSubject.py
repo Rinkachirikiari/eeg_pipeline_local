@@ -1,16 +1,18 @@
 import os
 import torch
 import glob
-import json
 import pytorch_lightning as pl
 from sklearn.model_selection import train_test_split
 from pytorch_lightning.callbacks import ModelCheckpoint, EarlyStopping
-from pipeline.train import EEGModelLightning
+
+from evaluation.EEGLightningModel import EEGLightningModel
+from pipeline.train import EEGModelLightning, EEGModelTrainer
 import config
 from utils.plot_utils import plot_and_save_confusion_matrix, plot_training_loss
 from utils.save_utils import save_results
 from utils.data_utils import load_subject_data, prepare_dataloader, evaluate_test_set
 from utils.train_utils import LossLoggerCallback
+import torch.optim.lr_scheduler as lr_scheduler
 
 
 class CrossSubject:
@@ -165,11 +167,9 @@ class CrossSubject:
         y_valid_all = torch.cat(y_valid_all, dim=0)
 
         # 🔹 Création d'un seul DataLoader
-        train_loader, valid_loader = prepare_dataloader(X_train_all, y_train_all, X_valid_all, y_valid_all, self.batch_size)
         train_loader = prepare_dataloader(X_train_all, y_train_all, self.batch_size, shuffle=True, model_type=self.model_name)
         valid_loader = prepare_dataloader(X_valid_all, y_valid_all, self.batch_size, shuffle=False, model_type=self.model_name)
 
-            
         checkpoint_callback = ModelCheckpoint(
                 monitor="val_loss",
                 dirpath=checkpoint_dir,
@@ -181,11 +181,12 @@ class CrossSubject:
         early_stop_callback = EarlyStopping(
                 monitor="val_loss",
                 patience=config.PATIENCE,
+                min_delta=0.0005,
                 mode="min"
             )
         
         loss_logger = LossLoggerCallback(self.results_path, self.model_name, excluded_subject)
-    
+
         trainer = pl.Trainer(
                 max_epochs=self.epochs,
                 callbacks=[checkpoint_callback, early_stop_callback, loss_logger],
@@ -202,9 +203,12 @@ class CrossSubject:
 
     def _initialize_model(self):
         """Initialise un modèle neuf."""
-        model = EEGModelLightning(self.model, learning_rate=config.LEARNING_RATE)
-        model.to(self.device)
-        return model
+        lightning_model = EEGLightningModel(
+            model=self.model,
+            learning_rate=config.LEARNING_RATE,
+            model_type=self.model_name
+        )
+        return lightning_model
 
     def _get_available_subjects(self):
             """
