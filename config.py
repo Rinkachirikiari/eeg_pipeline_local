@@ -40,4 +40,4 @@ RESAMPLING = 250
 EPOCHS_LENGTH = 4  # Longueur des fenêtres d'époques en secondes
 AVERAGE_REREF = True  # Appliquer la référence moyenne
 KEEP_EEG_ONLY = True  # Garder uniquement les canaux EEG
-NOTCH_FILTER = False  # Ne pas appliquer le filtre notch
+NOTCH_FILTER = True  # Appliquer le filtre notch

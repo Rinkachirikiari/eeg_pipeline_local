@@ -188,7 +188,10 @@ class CrossSubject:
                 max_epochs=self.epochs,
                 callbacks=[checkpoint_callback, early_stop_callback, loss_logger],
                 default_root_dir=self.results_path,
-                accelerator="gpu" if torch.cuda.is_available() else "cpu"
+                accelerator="gpu" if torch.cuda.is_available() else "cpu",
+                enable_progress_bar=False,
+                logger=True
+                
             )
 
         trainer.fit(model, train_loader, valid_loader, ckpt_path=latest_ckpt if latest_ckpt else None)
