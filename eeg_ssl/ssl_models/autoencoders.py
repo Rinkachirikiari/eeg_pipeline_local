@@ -46,17 +46,13 @@ class EEGAutoEncoder(nn.Module):
         # Flatten pour passer dans la couche fully connected
         batch_size = encoded.shape[0]
         encoded = encoded.view(batch_size, -1)
-        encoded = self.fc(encoded)  # Transformation linéaire
-        encoded = encoded.view(batch_size, -1, self.latent_seq_len)  # Reshape pour décodeur
+        encoded = self.fc(encoded) 
+        encoded = encoded.view(batch_size, -1, self.latent_seq_len)  
         
-        decoded = self.decoder(encoded)  # Reconstruction finale
+        decoded = self.decoder(encoded)  
         return decoded
 
     def extract_features(self, x):
         return self.encoder(x)
     
-if __name__ == "__main__":
-    model = EEGAutoEncoder(latent_dim=128, seq_len=1001)
-    x = torch.randn(8, 64, 1001)  # Batch de 8 échantillons EEG
-    y = model(x)
-    print("Shape output reconstruction:", y.shape)  # Doit être [8, 64, 1001]
+

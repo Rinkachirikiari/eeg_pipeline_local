@@ -1,31 +1,15 @@
 import torch
 import torch.optim as optim
 import torch.nn as nn
-from torch.utils.data import DataLoader, Dataset
-import mne
-import numpy as np
+from torch.utils.data import DataLoader
 import sys
 import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 import config
 from eeg_ssl.ssl_models.autoencoders import EEGAutoEncoder
+from eeg_ssl.ssl_utils import EEGDataset
 
-# Chargement des données EEG (similaire à ton pipeline existant)
-class EEGDataset(Dataset):
-    def __init__(self, data_paths):
-        self.data = []
-        for path in data_paths:
-            epochs = mne.read_epochs(path, preload=True)  # Shape (N, C, T)
-            self.data.append(epochs)
-        self.data = np.concatenate(self.data, axis=0)
-        self.data = torch.tensor(self.data, dtype=torch.float32)
 
-    def __len__(self):
-        return len(self.data)
-
-    def __getitem__(self, idx):
-        return self.data[idx], self.data[idx]  # Entrée = Sortie pour l'Autoencoder
-    
 # Configuration
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 data_paths = ["./data/laval_2/laval_2_session_0_epo.fif", "./data/laval_2/laval_2_session_1_epo.fif"]
