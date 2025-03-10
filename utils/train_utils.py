@@ -74,8 +74,6 @@ class LossLoggerCallback(pl.Callback):
         if train_loss is not None:
             train_loss = float(train_loss.item())
             self.train_losses.append(train_loss)
-            print(f"✅ Train Loss enregistrée: {train_loss}")  # 🔍 Debug
-            sys.stdout.flush()
             
     def on_validation_epoch_end(self, trainer, pl_module):
         """Récupère la perte de validation après chaque époque et l'enregistre."""

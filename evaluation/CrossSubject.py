@@ -207,9 +207,6 @@ class CrossSubject:
 
         trainer.fit(model, train_loader, valid_loader, ckpt_path=latest_ckpt if latest_ckpt else None)
         
-        print(f"📊 Train Losses enregistrées: {loss_logger.train_losses}")
-        print(f"📊 Val Losses enregistrées: {loss_logger.val_losses}")
-        sys.stdout.flush()
             
         train_losses = loss_logger.train_losses
         val_losses = loss_logger.val_losses
