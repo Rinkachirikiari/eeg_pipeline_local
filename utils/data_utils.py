@@ -1,5 +1,6 @@
 import os
 import torch
+from torch.utils.data import Dataset
 import mne
 import numpy as np
 from collections import Counter
@@ -150,3 +151,37 @@ def count_classes(y):
         y = y.cpu().numpy()  
     y = [int(label) for label in y]  
     return dict(Counter(y))
+
+def truncate_collate_fn(batch):
+    """
+    Tronque toutes les séquences EEG et les labels à la taille minimale du batch.
+    """
+    X_batch, y_batch = zip(*batch)
+    
+    # Trouver la longueur minimale parmi toutes les séquences EEG
+    min_trials = min([x.shape[0] for x in X_batch])
+    
+    # Tronquer toutes les séquences EEG et les labels à cette longueur
+    X_truncated = [x[:min_trials] for x in X_batch]
+    y_truncated = [y[:min_trials] for y in y_batch]  
+
+    # Empiler les tensors correctement
+    X_tensor = torch.stack(X_truncated)
+    y_tensor = torch.stack(y_truncated)
+
+    return X_tensor, y_tensor
+
+class EEGDataset(Dataset):
+    """Dataset EEG qui charge chaque sujet individuellement pour éviter de surcharger la mémoire."""
+    def __init__(self, subjects, data_path, label_mapping):
+        self.subjects = subjects
+        self.data_path = data_path
+        self.label_mapping = label_mapping
+
+    def __len__(self):
+        return len(self.subjects)
+
+    def __getitem__(self, idx):
+        subject = self.subjects[idx]
+        X_sub, y_sub = load_subject_data(subject, self.data_path, self.label_mapping)
+        return X_sub, y_sub

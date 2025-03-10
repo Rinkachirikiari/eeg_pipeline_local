@@ -1,4 +1,5 @@
 import os
+import sys
 import torch
 import glob
 import json
@@ -7,9 +8,11 @@ from sklearn.model_selection import train_test_split
 from pytorch_lightning.callbacks import ModelCheckpoint, EarlyStopping
 from pipeline.train import EEGModelLightning
 import config
+from torch.utils.data import DataLoader
 from utils.plot_utils import plot_and_save_confusion_matrix, plot_training_loss
 from utils.save_utils import save_results
-from utils.data_utils import load_subject_data, prepare_dataloaders, evaluate_test_set
+from utils.data_utils import load_subject_data, prepare_dataloaders, evaluate_test_set, truncate_collate_fn
+from utils.data_utils import EEGDataset
 from utils.train_utils import LossLoggerCallback
 
 
@@ -69,6 +72,8 @@ class CrossSubject:
             print(f"\n{'_'*60}")
             print(f"🚀 [{i}/{total_subject}] Exclusion du sujet : {excluded_subject}")
             print(f"{'_'*60}")
+            sys.stdout.flush()
+            
 
             # Charger les données de test du sujet exclu
             X_test, y_test = load_subject_data(excluded_subject, self.data_path, self.label_mapping)
@@ -82,6 +87,7 @@ class CrossSubject:
             
             if latest_ckpt:
                 print(f"\n🔄 Reprise de l'entraînement depuis le checkpoint : {latest_ckpt}")
+                sys.stdout.flush()
 
             # Entraîner le modèle sur les autres sujets
             self._train_on_other_subjects(subject_names, excluded_subject, model, checkpoint_dir, latest_ckpt)
@@ -95,6 +101,7 @@ class CrossSubject:
                 print(f"\n{'_'*60}")
                 print(f"🎯 Précision test pour {excluded_subject}: {accuracy_test:.5f}")
                 print(f"{'_'*60}\n")
+                sys.stdout.flush()
 
             # Sauvegarde des résultats
             save_results(self.results_path, self.model_name, excluded_subject, accuracy_test, 
@@ -111,6 +118,7 @@ class CrossSubject:
             print(f"\n{'='*60}")
             print(f"📊 Précision moyenne sur tous les sujets: {avg_accuracy:.5f}")
             print(f"{'='*60}")
+            sys.stdout.flush()
 
         return all_results
 
@@ -136,18 +144,21 @@ class CrossSubject:
             try:
                 start_epoch = int(latest_ckpt.split("-")[-2]) + 1  # 🔹 Extraire l'époque depuis le checkpoint
                 print(f"⏳ Reprise de l'entraînement à l'époque {start_epoch} pour {excluded_subject}")
+                sys.stdout.flush()
             except ValueError:
                 print("⚠️ Impossible d'extraire l'époque du checkpoint, reprise à 0.")
+                sys.stdout.flush()
                 
         # 🔹 Exclure le sujet de test
         train_subjects = [subj for subj in subject_names if subj != excluded_subject]
-
+        
         # 🔹 Split des sujets en `train` et `valid`
         train_subs, valid_subs = train_test_split(train_subjects, test_size=self.valid_size, random_state=config.RANDOM_STATE)
 
         print(f"👥 Sujets entraînement: {train_subs}")
         print(f"🧐 Sujets validation: {valid_subs}")
-
+        sys.stdout.flush()
+        
         X_train_all, y_train_all, X_valid_all, y_valid_all = [], [], [], []
         
         for train_subject in train_subs:
@@ -168,7 +179,6 @@ class CrossSubject:
 
         # 🔹 Création d'un seul DataLoader
         train_loader, valid_loader = prepare_dataloaders(X_train_all, y_train_all, X_valid_all, y_valid_all, self.batch_size)
-
             
         checkpoint_callback = ModelCheckpoint(
                 monitor="val_loss",
@@ -190,11 +200,16 @@ class CrossSubject:
                 max_epochs=self.epochs,
                 callbacks=[checkpoint_callback, early_stop_callback, loss_logger],
                 default_root_dir=self.results_path,
-                enable_progress_bar=False,
-                accelerator="gpu" if torch.cuda.is_available() else "cpu"
+                accelerator="gpu" if torch.cuda.is_available() else "cpu",
+                logger=True,  # ✅ Garde les logs importants
+                enable_progress_bar=False
             )
 
         trainer.fit(model, train_loader, valid_loader, ckpt_path=latest_ckpt if latest_ckpt else None)
+        
+        print(f"📊 Train Losses enregistrées: {loss_logger.train_losses}")
+        print(f"📊 Val Losses enregistrées: {loss_logger.val_losses}")
+        sys.stdout.flush()
             
         train_losses = loss_logger.train_losses
         val_losses = loss_logger.val_losses

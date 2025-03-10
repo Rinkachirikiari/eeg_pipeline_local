@@ -30,7 +30,7 @@ def main():
     warnings.simplefilter(action='ignore', category=FutureWarning)  # Ignore FutureWarnings
     warnings.simplefilter(action='ignore', category=UserWarning)  # Ignore UserWarnings
     warnings.simplefilter(action='ignore', category=DeprecationWarning)  # Ignore DeprecationWarnings
-    
+
 
     # Create the selected BrainDecode model or NOT
     
