@@ -61,11 +61,13 @@ class CrossSubject:
 
         all_results = {}
         accuracies = []
+        
+        total_subject = len(subject_names)
 
-        for excluded_subject in subject_names:
+        for i, excluded_subject in enumerate(subject_names, start=1):
             
             print(f"\n{'_'*60}")
-            print(f"🚀 Exclusion du sujet : {excluded_subject}")
+            print(f"🚀 [{i}/{total_subject}] Exclusion du sujet : {excluded_subject}")
             print(f"{'_'*60}")
 
             # Charger les données de test du sujet exclu
@@ -188,6 +190,7 @@ class CrossSubject:
                 max_epochs=self.epochs,
                 callbacks=[checkpoint_callback, early_stop_callback, loss_logger],
                 default_root_dir=self.results_path,
+                enable_progress_bar=False,
                 accelerator="gpu" if torch.cuda.is_available() else "cpu"
             )
 

@@ -4,6 +4,8 @@ from evaluation.WithinSession import WithinSession
 from models.BrainDecodeModels import create_braindecode_model
 from models.EEGDeformer import Deformer
 import config
+import mne
+import warnings
 import numpy as np 
 
 def main():
@@ -22,6 +24,13 @@ def main():
     parser.add_argument('--verbose', action='store_true', help="Enable verbose output.")
 
     args = parser.parse_args()
+    
+    mne.set_log_level('WARNING')
+    # Suppress specific warnings from MNE, Braindecode, and MOABB
+    warnings.simplefilter(action='ignore', category=FutureWarning)  # Ignore FutureWarnings
+    warnings.simplefilter(action='ignore', category=UserWarning)  # Ignore UserWarnings
+    warnings.simplefilter(action='ignore', category=DeprecationWarning)  # Ignore DeprecationWarnings
+    
 
     # Create the selected BrainDecode model or NOT
     
