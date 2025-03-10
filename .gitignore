@@ -6,4 +6,4 @@
 __pycache__
 /results
 testing.ipynb
-eeg_ssl/autoencoder_weights.pth
+eeg_ssl/results
