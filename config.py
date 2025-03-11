@@ -29,6 +29,7 @@ CROSS_VALID_SIZE = 0.3
 TEST_SIZE = 0.15
 RANDOM_STATE = 42
 PATIENCE = 50
+LATENT_DIM = 128
 
 # EEG data configuration
 N_CHANNELS = 64             # Number of EEG channels
