@@ -7,6 +7,7 @@ from sklearn.metrics import accuracy_score
 import torch
 import torch.nn as nn
 import torch.optim as optim
+import torchmetrics
 import pytorch_lightning as pl
 from utils.train_utils import EarlyStopping 
 
@@ -93,22 +94,39 @@ class EEGModelLightning(pl.LightningModule):
         self.model = model
         self.criterion = nn.CrossEntropyLoss()
         self.learning_rate = learning_rate
+        self.accuracy = torchmetrics.Accuracy(task="binary")  
+
 
     def forward(self, x):
         return self.model(x)
 
     def training_step(self, batch, batch_idx):
+        
         X_batch, y_batch = batch
         y_pred = self.model(X_batch)
         loss = self.criterion(y_pred, y_batch)
-        self.log("train_loss_epoch", loss, prog_bar=True, on_epoch=True, logger=True)        
+        
+        logits = self.model(X_batch)
+        preds = torch.argmax(logits, dim=1)  
+        acc = self.accuracy(preds, y_batch)
+        
+        self.log("train_loss_epoch", loss, prog_bar=True, on_epoch=True, logger=True)
+        self.log("train_accuracy", acc, prog_bar=True, on_epoch=True, logger=True)  # ⬅️ Ajout au logger
+        
         return loss
 
     def validation_step(self, batch, batch_idx):
         X_val, y_val = batch
         y_pred = self.model(X_val)
         loss = self.criterion(y_pred, y_val)
+        
+        logits = self.model(X_val)
+        preds = torch.argmax(logits, dim=1)
+        acc = self.accuracy(preds, y_val)
+        
         self.log("val_loss", loss, prog_bar=True, on_epoch=True, logger=True)
+        self.log("val_accuracy", acc, prog_bar=True, on_epoch=True, logger=True)  # ⬅️ Ajout au logger
+
         return loss
 
     def configure_optimizers(self):
