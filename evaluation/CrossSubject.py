@@ -1,5 +1,6 @@
 import os
 import torch
+import numpy as np
 import glob
 import re
 
@@ -87,36 +88,21 @@ class CrossSubject:
                 print(f"\n🔄 Reprise de l'entraînement depuis le checkpoint : {latest_ckpt}")
 
             # Entraîner le modèle sur les autres sujets
-            self._train_on_other_subjects(subject_names, excluded_subject, model, checkpoint_dir, latest_ckpt, X_test, y_test)
-            
-            accuracy_test, y_true_test, y_pred_test = evaluate_test_set(model, X_test, y_test, self.device)
-            all_results[excluded_subject] = {'test_accuracy': accuracy_test}
-            accuracies.append(accuracy_test)
-            
-            if self.verbose:
-                print(f"\n{'_'*60}")
-                print(f"🎯 Précision test pour {excluded_subject}: {accuracy_test:.5f}")
-                print(f"{'_'*60}\n")
-            
-            # Sauvegarde des résultats
-            save_results(self.results_path, self.model_name, excluded_subject, accuracy_test, 
-                         model.state_dict(), self.epochs, self.learning_rate, self.batch_size)
-            plot_and_save_confusion_matrix(self.results_path, self.model_name, excluded_subject, y_true_test, y_pred_test)
+            list_acc = self._train_on_other_subjects(subject_names, excluded_subject, model, checkpoint_dir, latest_ckpt, X_test, y_test, all_results, accuracies)
 
             # Libération mémoire GPU
-            del model
+            del model, X_test, y_test
             torch.cuda.empty_cache()
             
-            if accuracies:
-                avg_accuracy = sum(accuracies) / len(accuracies)
+        if list_acc:
+                avg_accuracy = sum(list_acc) / len(list_acc)
                 print(f"\n{'='*60}")
                 print(f"📊 Précision moyenne sur tous les sujets: {avg_accuracy:.5f}")
                 print(f"{'='*60}")
-            
-
+                
         return all_results
 
-    def _train_on_other_subjects(self, subject_names, excluded_subject, model, checkpoint_dir, latest_ckpt, X_test, y_test):
+    def _train_on_other_subjects(self, subject_names, excluded_subject, model, checkpoint_dir, latest_ckpt, X_test, y_test, all_results, accuracies):
         """
         Entraîne le modèle sur tous les sujets sauf le sujet exclu.
         """
@@ -174,12 +160,19 @@ class CrossSubject:
             trained_model = result["trained_model"]
 
             # 🎯 Évaluation finale sur le sujet exclu
-            X_test_np = X_test.cpu().numpy().reshape(X_test.shape[0], -1)
+            requires_covariance = hasattr(model, 'transform') or any(key in str(model).lower() for key in ["mdm", "tslr", "csp"])
+    
+            if not requires_covariance:
+                # ✅ Modèles comme SVM, RandomForest → Nécessitent un aplatissement
+                X_test_np = X_test.cpu().numpy().reshape(X_test.shape[0], -1)  
+            else:
+                # ✅ Modèles basés sur les matrices de covariance (CSP, MDM, TSLR) → Garder en 3D
+                X_test_np = X_test.cpu().numpy().astype(np.float64)
+                
             y_test_np = y_test.cpu().numpy().reshape(-1)
-
+            
             y_pred_test = trained_model.predict(X_test_np).reshape(-1)
             test_accuracy = accuracy_score(y_test_np, y_pred_test)
-
 
             save_results_ml(self.results_path, self.model_name, excluded_subject, test_accuracy, model, accuracy_valid)
             plot_and_save_confusion_matrix(self.results_path, self.model_name, excluded_subject, y_test, y_pred_test)
@@ -219,6 +212,24 @@ class CrossSubject:
             val_losses = loss_logger.val_losses
             
             plot_training_loss(self.results_path, self.model_name, excluded_subject, train_losses, val_losses)
+            
+            test_accuracy, y_true_test, y_pred_test = evaluate_test_set(model, X_test, y_test, self.device)
+            save_results(self.results_path, self.model_name, excluded_subject, test_accuracy, 
+                     model.state_dict(), self.epochs, self.learning_rate, self.batch_size)
+            plot_and_save_confusion_matrix(self.results_path, self.model_name, excluded_subject, y_true_test, y_pred_test)
+            
+        all_results[excluded_subject] = {'test_accuracy': test_accuracy}
+        accuracies.append(test_accuracy)
+
+        if self.verbose:
+            print(f"\n{'_'*60}")
+            print(f"🎯 Précision test pour {excluded_subject}: {test_accuracy:.5f}")
+            print(f"{'_'*60}\n")
+        
+        del X_train_all, y_train_all, X_valid_all, y_valid_all
+        torch.cuda.empty_cache()
+        return(accuracies)
+            
 
     def _get_available_subjects(self):
             """
@@ -246,6 +257,9 @@ class CrossSubject:
     
     def _initialize_model(self):
         """Initialise un modèle neuf."""
-        model = EEGModelLightning(self.model, learning_rate=config.LEARNING_RATE)
-        model.to(self.device)
-        return model
+        if self.is_ml_model:
+            return self.model  
+        else:
+            model = EEGModelLightning(self.model, learning_rate=config.LEARNING_RATE)
+            model.to(self.device)
+            return model
