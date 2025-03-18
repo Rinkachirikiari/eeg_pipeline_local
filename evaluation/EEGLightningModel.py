@@ -1,5 +1,6 @@
 import pytorch_lightning as pl
 import torch
+import torchmetrics
 from torch.optim import lr_scheduler
 
 
@@ -10,6 +11,7 @@ class EEGLightningModel(pl.LightningModule):
         self.learning_rate = learning_rate
         self.model_type = model_type
         self.criterion = torch.nn.CrossEntropyLoss()
+        self.accuracy = torchmetrics.Accuracy(task="binary")
         self.train_losses = []
         self.valid_losses = []
 
@@ -23,27 +25,41 @@ class EEGLightningModel(pl.LightningModule):
     def training_step(self, batch, batch_idx):
         if self.model_type == 'GGN':
             x, topology, y = batch
-            outputs = self(x, topology)
+            outputs = self.model(x, topology)
         else:
             x, y = batch
-            outputs = self(x)
+            outputs = self.model(x)
 
         loss = self.criterion(outputs, y)
-        self.log('train_loss', loss, prog_bar=True)
+        preds = torch.argmax(outputs, dim=1)
+        acc = self.accuracy(preds, y)
+
+        # Log metrics
+        self.log("train_loss", loss, prog_bar=True, on_epoch=True, logger=True)
+        self.log("train_accuracy", acc, prog_bar=True, on_epoch=True, logger=True)
+
         self.train_losses.append(loss.item())
+
         return loss
 
     def validation_step(self, batch, batch_idx):
         if self.model_type == 'GGN':
             x, topology, y = batch
-            outputs = self(x, topology)
+            outputs = self.model(x, topology)
         else:
             x, y = batch
-            outputs = self(x)
+            outputs = self.model(x)
 
         loss = self.criterion(outputs, y)
-        self.log('val_loss', loss, prog_bar=True)
+        preds = torch.argmax(outputs, dim=1)
+        acc = self.accuracy(preds, y)
+
+        # Log metrics
+        self.log("val_loss", loss, prog_bar=True, on_epoch=True, logger=True)
+        self.log("val_accuracy", acc, prog_bar=True, on_epoch=True, logger=True)
+
         self.valid_losses.append(loss.item())
+
         return loss
 
     def configure_optimizers(self):
