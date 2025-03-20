@@ -9,7 +9,7 @@ from pipeline.train_ml import train_ml_model
 import config
 from utils.plot_utils import plot_training_curves_by_fold, plot_and_save_confusion_matrix
 from utils.save_utils import save_results, save_results_ml
-from utils.data_utils import load_subject_data, prepare_dataloader, evaluate_test_set, load_topology
+from utils.data_utils import load_subject_data, prepare_dataloader, evaluate_test_set
 from utils.train_utils import EarlyStopping
 import torch.optim.lr_scheduler as lr_scheduler
 
