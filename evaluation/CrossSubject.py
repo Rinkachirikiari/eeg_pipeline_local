@@ -8,7 +8,7 @@ import pytorch_lightning as pl
 from pytorch_lightning.callbacks import ModelCheckpoint, EarlyStopping
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score
-from evaluation.EEGLightningModel import EEGLightningModel
+from pipeline.EEGLightningModel import EEGLightningModel
 from pipeline.train_ml import train_ml_model
 import config
 from utils.plot_utils import plot_and_save_confusion_matrix, plot_training_loss
