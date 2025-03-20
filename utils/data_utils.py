@@ -157,15 +157,6 @@ def evaluate_test_set(model, loader, device='cuda', model_type=None):
        Returns:
            Accuracy score and predicted labels.
        """
-    if isinstance(model, pl.LightningModule):
-        # For Lightning models, use the underlying model if possible
-        eval_model = model.model if hasattr(model, 'model') else model
-    else:
-        eval_model = model
-
-    # Move model to device if not already there
-    if isinstance(device, (str, torch.device)):
-        eval_model = eval_model.to(device)
     all_preds = []
     all_labels = []
 
