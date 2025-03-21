@@ -8,16 +8,18 @@ import pytorch_lightning as pl
 from pytorch_lightning.callbacks import ModelCheckpoint, EarlyStopping
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score
-from pipeline.train import EEGModelLightning
-from pipeline.train_ml import train_ml_model  
+from pipeline.EEGLightningModel import EEGLightningModel
+from pipeline.train_ml import train_ml_model
 import config
 from utils.plot_utils import plot_and_save_confusion_matrix, plot_training_loss
-from utils.save_utils import save_results, save_results_ml  
-from utils.data_utils import load_subject_data, prepare_dataloaders, evaluate_test_set
+from utils.save_utils import save_results, save_results_ml
+from utils.data_utils import load_subject_data, prepare_dataloader, evaluate_test_set
 from utils.train_utils import LossLoggerCallback
 
+
 class CrossSubject:
-    def __init__(self, model, model_name, data_path='./data', results_path='./results', verbose=True, is_ml_model=False):
+    def __init__(self, model, model_name, data_path='./data', results_path='./results', verbose=True,
+                 is_ml_model=False):
         """
         CrossSubject evaluation mode supporting deep learning and machine learning models.
 
@@ -66,13 +68,13 @@ class CrossSubject:
 
         all_results = {}
         accuracies = []
-        
+
         total_subject = len(subject_names)
 
         for i, excluded_subject in enumerate(subject_names, start=1):
-            print(f"\n{'_'*60}")
+            print(f"\n{'_' * 60}")
             print(f"🚀 [{i}/{total_subject}]Exclusion du sujet : {excluded_subject}")
-            print(f"{'_'*60}")
+            print(f"{'_' * 60}")
 
             # Charger les données de test du sujet exclu
             X_test, y_test = load_subject_data(excluded_subject, self.data_path, self.label_mapping)
@@ -82,38 +84,41 @@ class CrossSubject:
 
             # Vérifier s'il existe un checkpoint pour ce sujet (uniquement pour deep learning)
             checkpoint_dir = os.path.join(self.results_path, self.model_name, "checkpoints")
-            latest_ckpt = self._get_latest_checkpoint(checkpoint_dir, excluded_subject) if not self.is_ml_model else None
+            latest_ckpt = self._get_latest_checkpoint(checkpoint_dir,
+                                                      excluded_subject) if not self.is_ml_model else None
 
             if latest_ckpt and not self.is_ml_model:
                 print(f"\n🔄 Reprise de l'entraînement depuis le checkpoint : {latest_ckpt}")
 
             # Entraîner le modèle sur les autres sujets
-            list_acc = self._train_on_other_subjects(subject_names, excluded_subject, model, checkpoint_dir, latest_ckpt, X_test, y_test, all_results, accuracies)
+            list_acc = self._train_on_other_subjects(subject_names, excluded_subject, model, checkpoint_dir,
+                                                     latest_ckpt, X_test, y_test, all_results, accuracies)
 
             # Libération mémoire GPU
             del model, X_test, y_test
             torch.cuda.empty_cache()
-            
+
         if list_acc:
-                avg_accuracy = sum(list_acc) / len(list_acc)
-                print(f"\n{'='*60}")
-                print(f"📊 Précision moyenne sur tous les sujets: {avg_accuracy:.5f}")
-                print(f"{'='*60}")
-                
+            avg_accuracy = sum(list_acc) / len(list_acc)
+            print(f"\n{'=' * 60}")
+            print(f"📊 Précision moyenne sur tous les sujets: {avg_accuracy:.5f}")
+            print(f"{'=' * 60}")
+
         return all_results
 
-    def _train_on_other_subjects(self, subject_names, excluded_subject, model, checkpoint_dir, latest_ckpt, X_test, y_test, all_results, accuracies):
+    def _train_on_other_subjects(self, subject_names, excluded_subject, model, checkpoint_dir, latest_ckpt, X_test,
+                                 y_test, all_results, accuracies):
         """
         Entraîne le modèle sur tous les sujets sauf le sujet exclu.
         """
-        
+
         train_losses = []
         val_losses = []
         start_epoch = 0
-        
+
         subject_results_dir = os.path.join(self.results_path, self.model_name, excluded_subject)
         os.makedirs(subject_results_dir, exist_ok=True)
-        
+
         if latest_ckpt:
             try:
                 # 🔍 Extraction propre du numéro d'époque avec regex
@@ -127,10 +132,10 @@ class CrossSubject:
             except ValueError:
                 print("⚠️ Impossible d'extraire l'époque du checkpoint, reprise à 0.")
                 start_epoch = 0
-                
-                
+
         train_subjects = [subj for subj in subject_names if subj != excluded_subject]
-        train_subs, valid_subs = train_test_split(train_subjects, test_size=self.valid_size, random_state=config.RANDOM_STATE)
+        train_subs, valid_subs = train_test_split(train_subjects, test_size=self.valid_size,
+                                                  random_state=config.RANDOM_STATE)
 
         print(f"👥 Sujets entraînement: {train_subs}")
         print(f"🧐 Sujets validation: {valid_subs}")
@@ -160,17 +165,18 @@ class CrossSubject:
             trained_model = result["trained_model"]
 
             # 🎯 Évaluation finale sur le sujet exclu
-            requires_covariance = hasattr(model, 'transform') or any(key in str(model).lower() for key in ["mdm", "tslr", "csp"])
-    
+            requires_covariance = hasattr(model, 'transform') or any(
+                key in str(model).lower() for key in ["mdm", "tslr", "csp"])
+
             if not requires_covariance:
                 # ✅ Modèles comme SVM, RandomForest → Nécessitent un aplatissement
-                X_test_np = X_test.cpu().numpy().reshape(X_test.shape[0], -1)  
+                X_test_np = X_test.cpu().numpy().reshape(X_test.shape[0], -1)
             else:
                 # ✅ Modèles basés sur les matrices de covariance (CSP, MDM, TSLR) → Garder en 3D
                 X_test_np = X_test.cpu().numpy().astype(np.float64)
-                
+
             y_test_np = y_test.cpu().numpy().reshape(-1)
-            
+
             y_pred_test = trained_model.predict(X_test_np).reshape(-1)
             test_accuracy = accuracy_score(y_test_np, y_pred_test)
 
@@ -180,8 +186,12 @@ class CrossSubject:
 
         else:
             print("🚀 Training Deep Learning model...")
-            train_loader, valid_loader = prepare_dataloaders(X_train_all, y_train_all, X_valid_all, y_valid_all, self.batch_size)
-            
+            # train_loader, valid_loader = prepare_dataloader(X_train_all, y_train_all, X_valid_all, y_valid_all, self.batch_size)
+            train_loader = prepare_dataloader(X_train_all, y_train_all, self.batch_size, shuffle=True,
+                                              model_type=self.model_name)
+            valid_loader = prepare_dataloader(X_valid_all, y_valid_all, self.batch_size, shuffle=False,
+                                              model_type=self.model_name)
+
             checkpoint_callback = ModelCheckpoint(
                 monitor=None,
                 dirpath=checkpoint_dir,
@@ -207,41 +217,45 @@ class CrossSubject:
             )
 
             trainer.fit(model, train_loader, valid_loader, ckpt_path=latest_ckpt if latest_ckpt else None)
-            
+
             train_losses = loss_logger.train_losses
             val_losses = loss_logger.val_losses
-            
+
             plot_training_loss(self.results_path, self.model_name, excluded_subject, train_losses, val_losses)
-            
-            test_accuracy, y_true_test, y_pred_test = evaluate_test_set(model, X_test, y_test, self.device)
-            save_results(self.results_path, self.model_name, excluded_subject, test_accuracy, 
-                     model.state_dict(), self.epochs, self.learning_rate, self.batch_size)
-            plot_and_save_confusion_matrix(self.results_path, self.model_name, excluded_subject, y_true_test, y_pred_test)
-            
+
+            test_loader = prepare_dataloader(X_test, y_test, self.batch_size, shuffle=True,
+                                             model_type=self.model_name)
+
+            test_accuracy, y_true_test, y_pred_test = evaluate_test_set(model, test_loader, self.device,
+                                                                        model_type=self.model_name)
+            save_results(self.results_path, self.model_name, excluded_subject, test_accuracy,
+                         model.state_dict(), self.epochs, self.learning_rate, self.batch_size)
+            plot_and_save_confusion_matrix(self.results_path, self.model_name, excluded_subject, y_true_test,
+                                           y_pred_test)
+
         all_results[excluded_subject] = {'test_accuracy': test_accuracy}
         accuracies.append(test_accuracy)
 
         if self.verbose:
-            print(f"\n{'_'*60}")
+            print(f"\n{'_' * 60}")
             print(f"🎯 Précision test pour {excluded_subject}: {test_accuracy:.5f}")
-            print(f"{'_'*60}\n")
-        
+            print(f"{'_' * 60}\n")
+
         del X_train_all, y_train_all, X_valid_all, y_valid_all
         torch.cuda.empty_cache()
-        return(accuracies)
-            
+        return (accuracies)
 
     def _get_available_subjects(self):
-            """
-            Helper function to retrieve available subject folders.
+        """
+        Helper function to retrieve available subject folders.
 
-            Returns:
-                List of subject folder names.
-            """
-            return [
-                name for name in os.listdir(self.data_path)
-                if os.path.isdir(os.path.join(self.data_path, name)) and not name.startswith('__')
-            ]
+        Returns:
+            List of subject folder names.
+        """
+        return [
+            name for name in os.listdir(self.data_path)
+            if os.path.isdir(os.path.join(self.data_path, name)) and not name.startswith('__')
+        ]
 
     def _get_latest_checkpoint(self, checkpoint_dir, excluded_subject):
         """Récupère le dernier checkpoint sauvegardé pour un sujet donné."""
@@ -254,12 +268,12 @@ class CrossSubject:
             print(f"⚠️ Aucun checkpoint trouvé pour {excluded_subject}. L'entraînement recommencera de zéro.")
             return None
 
-    
     def _initialize_model(self):
         """Initialise un modèle neuf."""
         if self.is_ml_model:
-            return self.model  
+            return self.model
         else:
-            model = EEGModelLightning(self.model, learning_rate=config.LEARNING_RATE)
+            model = EEGLightningModel(self.model, learning_rate=config.LEARNING_RATE,
+                                      model_type=self.model_name)
             model.to(self.device)
             return model
