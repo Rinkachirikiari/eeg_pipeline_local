@@ -1,11 +1,11 @@
 #!/bin/bash
 
-#SBATCH --time=7-00:00:00
-#SBATCH --ntasks=4
-#SBATCH --mem=32G
+#SBATCH --time=3-00:00:00
+#SBATCH --mem=128G
 #SBATCH --account=rrg-csubakan
 #SBATCH --gres=gpu:1
 #SBATCH --nodes=1
+#SBATCH --ntasks-per-node=4
 #SBATCH --job-name=shallow      
 #SBATCH --output=%x_.out       
 #SBATCH --error=%x_.err        
@@ -15,6 +15,8 @@ module load StdEnv/2020 gcc/9.3.0 hdf5/1.12.1 python/3.10
 source moabb-1.0.0/ENV_2020/bin/activate
 
 START_TIME=$(date +%s)
+
+#1-00:00:00
 
 # Define variables (you can customize these)
 EVALUATION_TYPE="cross_subject"  # Options: cross_subject or within_session

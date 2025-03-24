@@ -28,7 +28,10 @@ VALID_SIZE = 0.15
 CROSS_VALID_SIZE = 0.30
 TEST_SIZE = 0.15
 RANDOM_STATE = 42
-PATIENCE = 50
+PATIENCE = 10
+
+#ML Model Names
+ML_MODELS = ['svm', 'random_forest', 'csp', 'mdm', 'tslr', 'xgboost']
 
 # EEG data configuration
 N_CHANNELS = 64             # Number of EEG channels
