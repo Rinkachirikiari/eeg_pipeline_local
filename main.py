@@ -115,9 +115,6 @@ def main():
 
 
 if __name__ == '__main__':
-    #main()
-    run_from_ide(
-     evaluation='cross_subject',
-     model='GGN',
-     verbose=True
-    )
+    main()
+    #run_from_ide(evaluation='cross_subject',model='GGN',verbose=True)
+

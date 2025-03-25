@@ -126,7 +126,9 @@ def prepare_dataloader(features, labels, batch_size=32, shuffle=False, model_typ
 
     # Create appropriate dataset based on model type
     if model_type == 'GGN':
-        epoch_topology = torch.load('data/combined_topology.pt')
+        base_path = os.path.dirname(os.path.abspath(__file__))
+        epoch_topology_path = os.path.join(base_path, '..', 'data', 'combined_topology.pt')
+        epoch_topology = torch.load(epoch_topology_path)
         dataset = datasets.GGNDataset.GGNDataset(features, epoch_topology, labels)
     else:
         dataset = torch.utils.data.TensorDataset(features, labels)
@@ -141,7 +143,8 @@ def prepare_dataloader(features, labels, batch_size=32, shuffle=False, model_typ
 
 
 def load_topology():
-    return torch.load('data/combined_topology.pt')
+    epoch_topology_path = os.path.join('./data', 'combined_topology.pt')
+    return torch.load(epoch_topology_path)
 
 
 def evaluate_test_set(model, loader, device='cuda', model_type=None):
