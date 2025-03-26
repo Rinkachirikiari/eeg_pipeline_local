@@ -2,7 +2,7 @@
 
 #SBATCH --time=3-00:00:00           
 #SBATCH --mem=128G                   
-#SBATCH --account=rrg-csubakan       
+#SBATCH --account=def-mpcoll       
 #SBATCH --gpus-per-node=1            
 #SBATCH --cpus-per-task=4            
 #SBATCH --nodes=1                    
@@ -13,7 +13,7 @@
 
 module load StdEnv/2020 gcc/9.3.0 hdf5/1.12.1 python/3.10  # Chargement des modules nécessaires
 
-source ~/ENV_2020/bin/activate  # Active ton environnement Python (vérifie le chemin)
+source moabb-1.0.0/ENV_2020/bin/activate # Active ton environnement Python (vérifie le chemin)
 
 START_TIME=$(date +%s)
 

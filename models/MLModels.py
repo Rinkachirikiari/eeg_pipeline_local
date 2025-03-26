@@ -6,7 +6,7 @@ from pyriemann.classification import MDM
 from pyriemann.estimation import Covariances
 from pyriemann.tangentspace import TangentSpace
 from sklearn.linear_model import LogisticRegression
-#from xgboost import XGBClassifier
+from xgboost import XGBClassifier
 
 def create_ml_model(model_name):
     if model_name == 'svm':
