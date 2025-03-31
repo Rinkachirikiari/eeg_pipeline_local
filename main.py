@@ -2,6 +2,8 @@ import argparse
 from evaluation.CrossSubject import CrossSubject
 from evaluation.WithinSession import WithinSession
 from models.BrainDecodeModels import create_braindecode_model
+from models.EEGDeformer import Deformer
+import numpy as np
 import config
 
 
@@ -19,13 +21,16 @@ def run_from_ide(evaluation='cross_subject', model='shallow', subjects=None,
         verbose (bool): Enable verbose output
     """
     # Create the selected BrainDecode model
-    model_instance = create_braindecode_model(
-        model_type=model,
-        n_classes=config.N_CLASSES,
-        n_channels=config.N_CHANNELS,
-        input_window_samples=config.INPUT_WINDOW_SAMPLES,
-        device=config.DEVICE
-    )
+    if model.args == 'deformer' :
+        model = Deformer(num_chan=config.N_CHANNELS, num_classes=config.N_CLASSES, num_time=config.INPUT_WINDOW_SAMPLES, temporal_kernel=int(np.round(0.1 * config.RESAMPLING)))
+    else :   
+        model_instance = create_braindecode_model(
+            model_type=model,
+            n_classes=config.N_CLASSES,
+            n_channels=config.N_CHANNELS,
+            input_window_samples=config.INPUT_WINDOW_SAMPLES,
+            device=config.DEVICE
+        )
 
     # Instantiate the appropriate evaluation class
     if evaluation == 'cross_subject':
@@ -63,7 +68,7 @@ def main():
     parser = argparse.ArgumentParser(description="Run EEG evaluations.")
     parser.add_argument('--evaluation', type=str, required=True, choices=['cross_subject', 'within_session'],
                         help="Type of evaluation to run: 'cross_subject' or 'within_session'.")
-    parser.add_argument('--model', type=str, required=True, choices=['shallow', 'deep', 'eegnet', 'conformer', 'GGN'],
+    parser.add_argument('--model', type=str, required=True, choices=['shallow', 'deep', 'eegnet', 'conformer', 'deformer', 'GGN'],
                         help="Model type: 'shallow', 'deep', 'eegnet' or 'conformer'.")
     parser.add_argument('--subjects', nargs='+', required=False, default=None,
                         help="List of subject names to include in the evaluation (optional).")
@@ -76,13 +81,16 @@ def main():
     args = parser.parse_args()
 
     # Create the selected BrainDecode model
-    model = create_braindecode_model(
-        model_type=args.model,
-        n_classes=config.N_CLASSES,
-        n_channels=config.N_CHANNELS,
-        input_window_samples=config.INPUT_WINDOW_SAMPLES,
-        device=config.DEVICE
-    )
+    if args.model == 'deformer' :
+        model = Deformer(num_chan=config.N_CHANNELS, num_classes=config.N_CLASSES, num_time=config.INPUT_WINDOW_SAMPLES, temporal_kernel=int(np.round(0.1 * config.RESAMPLING)))
+    else :   
+        model = create_braindecode_model(
+            model_type=model,
+            n_classes=config.N_CLASSES,
+            n_channels=config.N_CHANNELS,
+            input_window_samples=config.INPUT_WINDOW_SAMPLES,
+            device=config.DEVICE
+        )
 
     # Instantiate the appropriate evaluation class
     if args.evaluation == 'cross_subject':
