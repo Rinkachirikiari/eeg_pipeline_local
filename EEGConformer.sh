@@ -1,6 +1,6 @@
 #!/bin/bash
 
-#SBATCH --time=3-00:00:00
+#SBATCH --time=1:00:00
 #SBATCH --ntasks-per-node=4
 #SBATCH --mem=128G
 #SBATCH --account=def-mpcoll

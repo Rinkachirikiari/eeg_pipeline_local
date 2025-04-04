@@ -49,6 +49,12 @@ class CrossSubject:
         total_subject = len(subject_names)
 
         for i, excluded_subject in enumerate(subject_names, start=1):
+
+            result_file = os.path.join(self.results_path, self.model_name, excluded_subject, f"{excluded_subject}_results.json")
+            if os.path.exists(result_file):
+                print(f"✅ Résultats déjà existants pour {excluded_subject}, passage au suivant.")
+                continue
+                
             print(f"\n{'_'*60}")
             print(f"🚀 [{i}/{total_subject}] Exclusion du sujet : {excluded_subject}")
             print(f"{'_'*60}")

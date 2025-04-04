@@ -6,7 +6,8 @@ from evaluation.CrossSubject import CrossSubject
 from evaluation.WithinSession import WithinSession
 from models.BrainDecodeModels import create_braindecode_model
 from models.EEGDeformer import Deformer
-from models.MLModels import create_ml_model  
+from models.MLModels import create_ml_model
+from utils.stats_utils import scan_all_models
 import config
 
 
@@ -87,5 +88,11 @@ def main():
         print(f"Subject: {subject}, Test Accuracy: {result['test_accuracy']:.2f}")
 
 
+
+
 if __name__ == '__main__':
-    main()
+    #main()
+    scan_all_models("./eeg_pipeline_local/results/CROSS")
+    #compute_std_from_results("./eeg_pipeline_local/results/WITHIN", "shallow")
+
+

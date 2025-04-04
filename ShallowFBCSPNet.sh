@@ -2,7 +2,7 @@
 
 #SBATCH --time=3-00:00:00
 #SBATCH --mem=128G
-#SBATCH --account=rrg-csubakan
+#SBATCH --account=def-mpcoll
 #SBATCH --gres=gpu:1
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=4
