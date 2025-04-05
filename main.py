@@ -25,7 +25,7 @@ def run_from_ide(evaluation='cross_subject', model='shallow', subjects=None,
         model = Deformer(num_chan=config.N_CHANNELS, num_classes=config.N_CLASSES, num_time=config.INPUT_WINDOW_SAMPLES, temporal_kernel=int(np.round(0.1 * config.RESAMPLING)))
     else :   
         model_instance = create_braindecode_model(
-            model_type=model,
+            model_type=model.args,
             n_classes=config.N_CLASSES,
             n_channels=config.N_CHANNELS,
             input_window_samples=config.INPUT_WINDOW_SAMPLES,
@@ -85,7 +85,7 @@ def main():
         model = Deformer(num_chan=config.N_CHANNELS, num_classes=config.N_CLASSES, num_time=config.INPUT_WINDOW_SAMPLES, temporal_kernel=int(np.round(0.1 * config.RESAMPLING)))
     else :   
         model = create_braindecode_model(
-            model_type=model,
+            model_type=args.model,
             n_classes=config.N_CLASSES,
             n_channels=config.N_CHANNELS,
             input_window_samples=config.INPUT_WINDOW_SAMPLES,

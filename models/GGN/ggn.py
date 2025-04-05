@@ -20,8 +20,7 @@ class GGN(nn.Module):
         self.spatial_decoder = SpatialDecoder(hidden_channels, hidden_channels, out_channels, 4)
 
         self.classifier = GGNClassifier(65, out_channels)
-        self.sampled_edge_indices = None
-
+        
     def forward(self, x_temporal, x_topology):
         batch_size = x_topology.shape[0]
         num_nodes = x_topology.shape[1]
