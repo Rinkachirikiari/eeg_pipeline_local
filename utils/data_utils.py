@@ -4,8 +4,8 @@ import mne
 import numpy as np
 from collections import Counter
 from sklearn.metrics import accuracy_score
-
-from datasets.ggn_dataset import GGNDataset
+import pytorch_lightning as pl
+import datasets.GGNDataset
 
 
 def map_labels(labels, label_mapping):
@@ -126,8 +126,10 @@ def prepare_dataloader(features, labels, batch_size=32, shuffle=False, model_typ
 
     # Create appropriate dataset based on model type
     if model_type == 'GGN':
-        epoch_topology = torch.load('data/combined_topology.pt')
-        dataset = GGNDataset(features, epoch_topology, labels)
+        base_path = os.path.dirname(os.path.abspath(__file__))
+        epoch_topology_path = os.path.join(base_path, '..', 'data', 'combined_topology.pt')
+        epoch_topology = torch.load(epoch_topology_path)
+        dataset = datasets.GGNDataset.GGNDataset(features, epoch_topology, labels)
     else:
         dataset = torch.utils.data.TensorDataset(features, labels)
 
@@ -141,7 +143,8 @@ def prepare_dataloader(features, labels, batch_size=32, shuffle=False, model_typ
 
 
 def load_topology():
-    return torch.load('data/combined_topology.pt')
+    epoch_topology_path = os.path.join('./data', 'combined_topology.pt')
+    return torch.load(epoch_topology_path)
 
 
 def evaluate_test_set(model, loader, device='cuda', model_type=None):
