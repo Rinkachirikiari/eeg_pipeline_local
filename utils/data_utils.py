@@ -4,8 +4,8 @@ import mne
 import numpy as np
 from collections import Counter
 from sklearn.metrics import accuracy_score
-import pytorch_lightning as pl
-import datasets.GGNDataset
+
+from datasets.ggn_dataset import GGNDataset
 
 
 def map_labels(labels, label_mapping):
@@ -127,7 +127,7 @@ def prepare_dataloader(features, labels, batch_size=32, shuffle=False, model_typ
     # Create appropriate dataset based on model type
     if model_type == 'GGN':
         epoch_topology = torch.load('data/combined_topology.pt')
-        dataset = datasets.GGNDataset.GGNDataset(features, epoch_topology, labels)
+        dataset = GGNDataset(features, epoch_topology, labels)
     else:
         dataset = torch.utils.data.TensorDataset(features, labels)
 

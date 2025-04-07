@@ -1,26 +1,30 @@
 import argparse
+
+import torch
+torch.set_float32_matmul_precision('medium')
+
 from evaluation.CrossSubject import CrossSubject
 from evaluation.WithinSession import WithinSession
 from models.BrainDecodeModels import create_braindecode_model
 import config
 
 
-def run_from_ide(evaluation='cross_subject', model='shallow', subjects=None,
+def run_from_ide(evaluation='cross_subject', model_type='shallow', subjects=None,
                  data_path='./data', results_path='./results', verbose=False):
     """
     Run the main functionality directly from IDE with specified arguments.
 
     Args:
         evaluation (str): Type of evaluation ('cross_subject' or 'within_session')
-        model (str): Model type ('shallow', 'deep', 'eegnet', 'conformer', 'GGN')
+        model_type (str): Model type ('shallow', 'deep', 'eegnet', 'conformer', 'GGN')
         subjects (list, optional): List of subject names to include
         data_path (str): Path to the EEG data directory
         results_path (str): Path to save evaluation results
         verbose (bool): Enable verbose output
     """
     # Create the selected BrainDecode model
-    model_instance = create_braindecode_model(
-        model_type=model,
+    model = create_braindecode_model(
+        model_type=model_type,
         n_classes=config.N_CLASSES,
         n_channels=config.N_CHANNELS,
         input_window_samples=config.INPUT_WINDOW_SAMPLES,
@@ -30,16 +34,16 @@ def run_from_ide(evaluation='cross_subject', model='shallow', subjects=None,
     # Instantiate the appropriate evaluation class
     if evaluation == 'cross_subject':
         evaluator = CrossSubject(
-            model=model_instance,
-            model_name=model,
+            model=model,
+            model_name=model_type,
             data_path=data_path,
             results_path=results_path,
             verbose=verbose
         )
     elif evaluation == 'within_session':
         evaluator = WithinSession(
-            model=model_instance,
-            model_name=model,
+            model=model,
+            model_name=model_type,
             data_path=data_path,
             results_path=results_path,
             verbose=verbose
@@ -116,8 +120,9 @@ def main():
 
 if __name__ == '__main__':
     #main()
+    print('cuda' if torch.cuda.is_available() else'cpu')
     run_from_ide(
-     evaluation='cross_subject',
-     model='GGN',
+     evaluation='within_session',
+     model_type='GGN',
      verbose=True
     )

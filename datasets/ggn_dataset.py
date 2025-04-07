@@ -1,11 +1,4 @@
-import os
-
-import mne
-import numpy as np
 import torch
-from mne import read_epochs
-from sklearn.preprocessing import StandardScaler
-from torch.utils.data import Dataset, DataLoader
 
 class GGNDataset(torch.utils.data.Dataset):
     def __init__(self, data, topology, labels):
