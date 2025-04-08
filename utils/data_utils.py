@@ -107,7 +107,7 @@ def load_subject_data(subject_name, data_path, label_mapping):
     return X_combined, y_combined
 
 
-def prepare_dataloader(features, labels, batch_size=32, shuffle=False, model_type=None):
+def prepare_dataloader(features, labels, batch_size=32, shuffle=False, model_type=None, device='cpu'):
     """
     Creates a single DataLoader for a given set of features and labels.
 
@@ -123,12 +123,14 @@ def prepare_dataloader(features, labels, batch_size=32, shuffle=False, model_typ
     """
     if features is None or labels is None:
         return None
-
+    features.to(device)
+    labels.to(device)
     # Create appropriate dataset based on model type
     if model_type == 'GGN':
         base_path = os.path.dirname(os.path.abspath(__file__))
         epoch_topology_path = os.path.join(base_path, '..', 'data', 'combined_topology.pt')
         epoch_topology = torch.load(epoch_topology_path)
+        epoch_topology = epoch_topology.to(device)
         dataset = datasets.GGNDataset.GGNDataset(features, epoch_topology, labels)
     else:
         dataset = torch.utils.data.TensorDataset(features, labels)
@@ -137,8 +139,7 @@ def prepare_dataloader(features, labels, batch_size=32, shuffle=False, model_typ
     return torch.utils.data.DataLoader(
         dataset,
         batch_size=batch_size,
-        shuffle=shuffle,
-        pin_memory=True
+        shuffle=shuffle
     )
 
 
@@ -162,7 +163,7 @@ def evaluate_test_set(model, loader, device='cuda', model_type=None):
        """
     all_preds = []
     all_labels = []
-
+    model.to(device)
     with torch.no_grad():
         if model_type == 'GGN':
             for X_batch, topology, y_batch in loader:
