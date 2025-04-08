@@ -42,44 +42,60 @@ The 10–20 International Positioning System is a widely used method for placing
    pip install -r requirements.txt
    ```
 
-### Running the Pipeline
-Model training and evaluation are executed via the main.py script, which supports both within-session and cross-subject evaluation schemes.
-#🔧 Basic Usage
+## ▶️ Running the Pipeline
+
+Model training and evaluation are executed via the `main.py` script, which supports both **within-session** and **cross-subject** evaluation schemes.
+
+### 🔧 Basic Usage
+
 ```bash
 python main.py --evaluation EVAL_TYPE --model MODEL_NAME [--subjects subj1 subj2 ...] [--data_path ./data] [--results_path ./results] [--verbose]
 ```
-Examples :
-Run cross-subject evavualtion over all participants with Deep4Net
+
+### 🧠 Examples
+
+**Run cross-subject evaluation with Deep4Net on all participants:**
+
 ```bash
 python main.py --evaluation cross_subject --model deep
 ```
-Run within-session evaluation with TSLR, selecting specific participants
+
+**Run within-session evaluation with TSLR on specific participants:**
+
 ```bash
 python main.py --evaluation within_session --model tslr --subjects laval_5 mcgill_3
 ```
-#⚙️ Arguments
 
-#📤 Output Structure
+### ⚙️ Arguments
 
-- After running an experiment, results are saved in the specified --results_path, with subdirectories for each model and participant. Outputs typically include:
+| Argument         | Description                                                                 |
+|------------------|-----------------------------------------------------------------------------|
+| `--evaluation`   | Evaluation type: `cross_subject` or `within_session`                        |
+| `--model`        | Model name: `shallow`, `deep`, `eegnet`, `conformer`, `deformer`, `tslr`, `GGN` |
+| `--subjects`     | *(Optional)* List of participants to include (e.g., `laval_5 mcgill_3`)     |
+| `--data_path`    | Path to EEG dataset directory (default: `./data`)                           |
+| `--results_path` | Path to store output files (default: `./results`)                           |
+| `--verbose`      | Add this flag to enable detailed logs during execution                      |
 
-- Accuracy and evaluation metrics per participant (JSON)
+### 📤 Output Structure
 
-- Confusion matrix plots (PNG)
+After running an experiment, results are saved in the `--results_path`, structured by model and participant. Files typically include:
 
-- Training curves (for deep learning models)
-
+- JSON logs with accuracy and metrics per participant
+- Confusion matrix images (PNG)
+- Training curves (for deep models)
 - Console summaries
+
+Example:
+
 ```bash
 results/
 ├── deep/
-  ├── laval_XX
 │   ├── laval_5_results.json
 │   ├── confusion_matrix_laval_5.png
 │   └── training_curve_laval_5.png
-  ├── mcgill_XX
-    └── ...
-
+├── mcgill/
+│   └── ...
 ```
 
 ## References
