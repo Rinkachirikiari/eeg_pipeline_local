@@ -49,7 +49,7 @@ Model training and evaluation are executed via the `main.py` script, which suppo
 ### 🔧 Basic Usage
 
 ```bash
-python main.py --evaluation EVAL_TYPE --model MODEL_NAME [--subjects subj1 subj2 ...] [--data_path ./data] [--results_path ./results] [--verbose]
+python main.py --evaluation EVAL_TYPE --model MODEL_NAME --subjects laval_XX + mcgill_XX +.. --data_path "./data" --results_path "./results" --verbose
 ```
 
 ### 🧠 Examples
@@ -71,7 +71,7 @@ python main.py --evaluation within_session --model tslr --subjects laval_5 mcgil
 | Argument         | Description                                                                 |
 |------------------|-----------------------------------------------------------------------------|
 | `--evaluation`   | Evaluation type: `cross_subject` or `within_session`                        |
-| `--model`        | Model name: `shallow`, `deep`, `eegnet`, `conformer`, `deformer`, `tslr`, `GGN` |
+| `--model`        | Model name: `csp`, `mdm`, `tslr`, `shallow`, `deep`, `eegnet`, `conformer`, `deformer`, `GGN` |
 | `--subjects`     | *(Optional)* List of participants to include (e.g., `laval_5 mcgill_3`)     |
 | `--data_path`    | Path to EEG dataset directory (default: `./data`)                           |
 | `--results_path` | Path to store output files (default: `./results`)                           |
@@ -84,17 +84,19 @@ After running an experiment, results are saved in the `--results_path`, structur
 - JSON logs with accuracy and metrics per participant
 - Confusion matrix images (PNG)
 - Training curves (for deep models)
-- Console summaries
+- Trained model (.pth/.joblib)
 
 Example:
 
 ```bash
 results/
 ├── deep/
+  └── laval_5/
 │   ├── laval_5_results.json
 │   ├── confusion_matrix_laval_5.png
-│   └── training_curve_laval_5.png
-├── mcgill/
+│   ├── training_curve_laval_5.png
+    └── laval_5_model.pth
+├── mcgill_3/
 │   └── ...
 ```
 
