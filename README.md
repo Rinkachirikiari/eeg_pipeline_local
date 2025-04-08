@@ -32,8 +32,8 @@ The 10–20 International Positioning System is a widely used method for placing
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/your-username/your-repo-name.git
-   cd your-repo-name
+   https://github.com/Rinkachirikiari/eeg_pipeline_local.git
+   cd eeg_pipeline_local
    ```
 2. Install dependencies:
    ```bash
