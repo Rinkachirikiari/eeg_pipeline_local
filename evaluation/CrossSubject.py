@@ -72,6 +72,12 @@ class CrossSubject:
         total_subject = len(subject_names)
 
         for i, excluded_subject in enumerate(subject_names, start=1):
+
+            result_file = os.path.join(self.results_path, self.model_name, excluded_subject, f"{excluded_subject}_results.json")
+            if os.path.exists(result_file):
+                print(f"✅ Résultats déjà existants pour {excluded_subject}, passage au suivant.")
+                continue
+                
             print(f"\n{'_' * 60}")
             print(f"🚀 [{i}/{total_subject}]Exclusion du sujet : {excluded_subject}")
             print(f"{'_' * 60}")
@@ -212,7 +218,8 @@ class CrossSubject:
                 callbacks=[checkpoint_callback, early_stop_callback, loss_logger],
                 default_root_dir=self.results_path,
                 accelerator="gpu" if torch.cuda.is_available() else "cpu",
-                logger=True
+                logger=True,
+                enable_progress_bar=False
             )
 
             trainer.fit(model, train_loader, valid_loader, ckpt_path=latest_ckpt if latest_ckpt else None)
