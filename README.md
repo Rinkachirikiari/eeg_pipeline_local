@@ -20,10 +20,12 @@ The 10–20 International Positioning System is a widely used method for placing
   - Example structure:
     ```
     ./data/
-    ├── laval_xx/
+    ├── laval_XX/
     │   ├── session_0_epo.fif
     │   └── session_1_epo.fif
-    └── mcgill_xx/
+    └── mcgill_XX/
+        ├── session_0_epo.fif
+    │   └── session_1_epo.fif
     ```
 
 ## Usage
@@ -41,9 +43,44 @@ The 10–20 International Positioning System is a widely used method for placing
    ```
 
 ### Running the Pipeline
+Model training and evaluation are executed via the main.py script, which supports both within-session and cross-subject evaluation schemes.
+#🔧 Basic Usage
+```bash
+python main.py --evaluation EVAL_TYPE --model MODEL_NAME [--subjects subj1 subj2 ...] [--data_path ./data] [--results_path ./results] [--verbose]
+```
+Examples :
+Run cross-subject evavualtion over all participants with Deep4Net
+```bash
+python main.py --evaluation cross_subject --model deep
+```
+Run within-session evaluation with TSLR, selecting specific participants
+```bash
+python main.py --evaluation within_session --model tslr --subjects laval_5 mcgill_3
+```
+#⚙️ Arguments
 
-TODO
+#📤 Output Structure
 
+- After running an experiment, results are saved in the specified --results_path, with subdirectories for each model and participant. Outputs typically include:
+
+- Accuracy and evaluation metrics per participant (JSON)
+
+- Confusion matrix plots (PNG)
+
+- Training curves (for deep learning models)
+
+- Console summaries
+```bash
+results/
+├── deep/
+  ├── laval_XX
+│   ├── laval_5_results.json
+│   ├── confusion_matrix_laval_5.png
+│   └── training_curve_laval_5.png
+  ├── mcgill_XX
+    └── ...
+
+```
 
 ## References
  1. Apicella A, & al., "Machine Learning Strategies to Improve Generalization in EEG-based Emotion Assessment: a Systematic Review",  Apicella
