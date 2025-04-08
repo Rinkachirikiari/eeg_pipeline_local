@@ -53,7 +53,7 @@ def scan_all_models(results_path):
 
 
 
-def plot_model_comparison_boxplot(results_path, model_names, save_path="boxplot_comparaison_modeles.png"):
+def plot_model_comparison_boxplot(results_path, model_names, save_path="./eeg_pipeline_local/results/boxplot_comparaison_modeles.png"):
     """
     Génère un boxplot des accuracy_test pour plusieurs modèles.
 
@@ -81,6 +81,11 @@ def plot_model_comparison_boxplot(results_path, model_names, save_path="boxplot_
                                 "Modèle": model,
                                 "Accuracy": data["accuracy_test"]
                             })
+                        else:
+                            all_data.append({
+                                "Modèle": model,
+                                "Accuracy": data["test_accuracy"]
+                            })
                 except Exception as e:
                     print(f"⚠️ Erreur lecture {result_file}: {e}")
 
@@ -101,3 +106,50 @@ def plot_model_comparison_boxplot(results_path, model_names, save_path="boxplot_
     plt.close()
     print(f"📦 Figure sauvegardée ici : {save_path}")
 
+
+
+def boxplot_laval_mcgill_per_model(results_base_path="./eeg_pipeline_local/results/CROSS", save_path="./eeg_pipeline_local/results"):
+    """
+    Génère un boxplot comparant les accuracies test des sujets Laval et McGill pour chaque modèle.
+    
+    Args:
+        results_base_path (str): Chemin vers le dossier contenant les résultats par modèle.
+    """
+    data = []
+
+    for model_name in os.listdir(results_base_path):
+        model_dir = os.path.join(results_base_path, model_name)
+        if not os.path.isdir(model_dir):
+            continue
+
+        for subject_dir in os.listdir(model_dir):
+            result_file = os.path.join(model_dir, subject_dir, f"{subject_dir}_results.json")
+            if os.path.exists(result_file):
+                try:
+                    with open(result_file, "r") as f:
+                        result_data = json.load(f)
+                        acc = result_data.get("accuracy_test", result_data.get("test_accuracy", None))
+                        if acc is not None:
+                            dataset = "Laval" if "laval" in subject_dir.lower() else (
+                                      "McGill" if "mcgill" in subject_dir.lower() else "Autre")
+                            data.append({"Dataset": dataset, "Accuracy": acc})
+                except Exception as e:
+                    print(f"⚠️ Erreur dans {result_file}: {e}")
+
+    if not data:
+        print("❌ Aucun résultat trouvé.")
+        return
+
+    df = pd.DataFrame(data)
+
+    plt.figure(figsize=(6, 6))
+    sns.boxplot(data=df, x="Dataset", y="Accuracy", palette="Set2")
+    plt.title("Test Accuracy – Laval vs McGill ")
+    plt.grid(True)
+    plt.tight_layout()
+
+    # Création du dossier de sauvegarde
+    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    plt.savefig(save_path, dpi=300)
+    print(f"📦 Figure sauvegardée à : {save_path}")
+    plt.close()

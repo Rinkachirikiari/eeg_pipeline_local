@@ -7,7 +7,7 @@ from evaluation.WithinSession import WithinSession
 from models.BrainDecodeModels import create_braindecode_model
 from models.EEGDeformer import Deformer
 from models.MLModels import create_ml_model
-from utils.stats_utils import scan_all_models
+from utils.stats_utils import scan_all_models, plot_model_comparison_boxplot, boxplot_laval_mcgill_per_model
 import config
 
 
@@ -91,8 +91,13 @@ def main():
 
 
 if __name__ == '__main__':
+
     #main()
-    scan_all_models("./eeg_pipeline_local/results/CROSS")
-    #compute_std_from_results("./eeg_pipeline_local/results/WITHIN", "shallow")
+
+    #scan_all_models("./eeg_pipeline_local/results/CROSS")
+    #liste = ['csp', 'mdm', 'tslr','shallow', 'deep', 'eegnet', 'conformer']
+    #plot_model_comparison_boxplot("./eeg_pipeline_local/results/CROSS", liste)
+    boxplot_laval_mcgill_per_model()
+
 
 
