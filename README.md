@@ -20,10 +20,10 @@ The 10–20 International Positioning System is a widely used method for placing
   - Example structure:
     ```
     ./data/
-    ├── dataset_1/
+    ├── laval_xx/
     │   ├── session_0_epo.fif
     │   └── session_1_epo.fif
-    └── dataset_2/
+    └── mcgill_xx/
     ```
 
 ## Usage
