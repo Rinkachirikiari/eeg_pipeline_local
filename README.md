@@ -51,6 +51,8 @@ Model training and evaluation are executed via the `main.py` script, which suppo
 ```bash
 python main.py --evaluation EVAL_TYPE --model MODEL_NAME --subjects laval_XX + mcgill_XX +.. --data_path "./data" --results_path "./results" --verbose
 ```
+ℹ️ NB: To include all participants, simply omit the --subjects argument.
+The script will automatically load and evaluate on all available participants in the dataset folder.
 
 ### 🧠 Examples
 
