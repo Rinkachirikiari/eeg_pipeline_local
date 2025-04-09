@@ -209,13 +209,8 @@ class WithinSession:
         return all_results
 
     def _get_available_subjects(self):
-        """
-        Helper function to retrieve available subject folders.
-
-            Returns:
-                List of subject folder names.
-            """
-            return [
+        
+        return [
                 name for name in os.listdir(self.data_path)
                 if os.path.isdir(os.path.join(self.data_path, name)) and not name.startswith('__')
             ]
