@@ -28,7 +28,7 @@ VALID_SIZE = 0.15
 CROSS_VALID_SIZE = 0.30
 TEST_SIZE = 0.15
 RANDOM_STATE = 42
-PATIENCE = 10
+PATIENCE = 50
 
 #ML Model Names
 ML_MODELS = ['svm', 'random_forest', 'csp', 'mdm', 'tslr', 'xgboost']

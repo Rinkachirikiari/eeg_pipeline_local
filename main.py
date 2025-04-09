@@ -7,11 +7,14 @@ from evaluation.WithinSession import WithinSession
 from models.BrainDecodeModels import create_braindecode_model
 from models.EEGDeformer import Deformer
 from models.MLModels import create_ml_model
-from utils.stats_utils import scan_all_models, plot_model_comparison_boxplot, boxplot_laval_mcgill_per_model
+from utils.stats_utils import set_global_seed, scan_all_models, plot_model_comparison_boxplot, boxplot_laval_mcgill_per_model
 import config
 
 
 def main():
+
+    set_global_seed(config.RANDOM_STATE)
+
     # Argument parser to handle input arguments from the bash script
     parser = argparse.ArgumentParser(description="Run EEG evaluations.")
     parser.add_argument('--evaluation', type=str, required=True, choices=['cross_subject', 'within_session'],
@@ -92,12 +95,12 @@ def main():
 
 if __name__ == '__main__':
 
-    #main()
+    main()
 
     #scan_all_models("./eeg_pipeline_local/results/CROSS")
     #liste = ['csp', 'mdm', 'tslr','shallow', 'deep', 'eegnet', 'conformer']
     #plot_model_comparison_boxplot("./eeg_pipeline_local/results/CROSS", liste)
-    boxplot_laval_mcgill_per_model()
+    #boxplot_laval_mcgill_per_model()
 
 
 

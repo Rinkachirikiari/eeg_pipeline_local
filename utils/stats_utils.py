@@ -5,7 +5,24 @@ import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 import pandas as pd
+import config
+import random
+import torch
 
+def set_global_seed(seed=config.RANDOM_STATE):
+    random.seed(seed)                           # ✅ Pour le module `random` standard
+    np.random.seed(seed)                        # ✅ Pour NumPy
+    torch.manual_seed(seed)                     # ✅ Pour les opérations sur CPU
+    torch.cuda.manual_seed_all(seed)            # ✅ Pour les opérations sur tous les GPU
+
+    # 🔒 Forcer les comportements déterministes
+    torch.backends.cudnn.deterministic = True   # ✅ Algorithmes déterministes pour cuDNN
+    torch.backends.cudnn.benchmark = False      # ✅ Empêche le benchmark non-déterministe
+    torch.use_deterministic_algorithms(True)    # ✅ Lève une erreur si un algo non-déterministe est utilisé
+
+    # ⚠️ Ajoute cette ligne pour les algos GPU comme cuBLAS (important en CUDA)
+    os.environ['CUBLAS_WORKSPACE_CONFIG'] = ':4096:8'
+    
 
 def scan_all_models(results_path):
     """
