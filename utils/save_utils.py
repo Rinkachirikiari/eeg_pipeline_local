@@ -31,7 +31,7 @@ def save_results(results_path, model_name, session_name, accuracy_test, model_st
         "learning_rate": learning_rate,
         "batch_size": batch_size,
         "avg_validation_accuracy": avg_validation_accuracy,
-        "accuracy_test": accuracy_test
+        "test_accuracy": accuracy_test
     }
     with open(os.path.join(session_folder, f"{session_name}_results.json"), "w") as f:
         json.dump(results, f, indent=4)

@@ -16,7 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description="Run EEG evaluations.")
     parser.add_argument('--evaluation', type=str, required=True, choices=['cross_subject', 'within_session'],
                         help="Type of evaluation to run: 'cross_subject' or 'within_session'.")
-    parser.add_argument('--model', type=str, required=True, choices=['shallow', 'deep', 'eegnet', 'conformer', 'deformer'] + config.ML_MODELS,
+    parser.add_argument('--model', type=str, required=True, choices=['shallow', 'deep', 'eegnet', 'conformer', 'deformer', 'GGN'] + config.ML_MODELS,
                         help="Model type: 'shallow', 'deep', 'eegnet', 'conformer', 'deformer', or a machine learning model.")
     parser.add_argument('--subjects', nargs='+', required=False, default=None,
                         help="List of subject names to include in the evaluation (optional).")
@@ -92,12 +92,12 @@ def main():
 
 if __name__ == '__main__':
 
-    #main()
+    main()
 
     #scan_all_models("./eeg_pipeline_local/results/CROSS")
     #liste = ['csp', 'mdm', 'tslr','shallow', 'deep', 'eegnet', 'conformer']
     #plot_model_comparison_boxplot("./eeg_pipeline_local/results/CROSS", liste)
-    boxplot_laval_mcgill_per_model()
+    #boxplot_laval_mcgill_per_model()
 
 
 
