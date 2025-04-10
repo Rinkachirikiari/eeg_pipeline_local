@@ -21,14 +21,14 @@ EVENTS = {"audio": 1, "pain": 2}
 # Hyperparamètres d'entraînement
 EPOCHS = 300
 LEARNING_RATE = 0.0001
-BATCH_SIZE = 16
+BATCH_SIZE = 32
 DEVICE = 'cuda'
 TRAIN_SIZE = 0.7
 VALID_SIZE = 0.15
 CROSS_VALID_SIZE = 0.30
 TEST_SIZE = 0.15
 RANDOM_STATE = 42
-PATIENCE = 10
+PATIENCE = 50
 
 #ML Model Names
 ML_MODELS = ['svm', 'random_forest', 'csp', 'mdm', 'tslr', 'xgboost']
