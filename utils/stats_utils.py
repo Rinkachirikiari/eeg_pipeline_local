@@ -67,23 +67,22 @@ def scan_all_models(results_path):
             print(f"\n⚠️ Aucun résultat valide pour {model_name}")
 
 
-
-
-def plot_model_comparison_boxplot(results_path, model_names, save_path="./eeg_pipeline_local/results/boxplot_comparaison_modeles.png"):
+def plot_model_comparison_boxplot(results_path, model_names, save_path="./eeg_pipeline_local/results/boxplot_model_comparison.png"):
     """
-    Génère un boxplot des accuracy_test pour plusieurs modèles.
+    Generates a boxplot of test accuracies for multiple models, 
+    with soft grayscale boxplots and colored points by dataset origin (Laval or McGill).
 
     Args:
-        results_path (str): Chemin vers le dossier des résultats.
-        model_names (list): Liste des noms de modèles à comparer.
-        save_path (str): Chemin où sauvegarder la figure.
+        results_path (str): Path to the directory containing model results.
+        model_names (list): List of model names to compare.
+        save_path (str): Path to save the generated plot.
     """
     all_data = []
 
     for model in model_names:
         model_path = os.path.join(results_path, model)
         if not os.path.exists(model_path):
-            print(f"❌ Dossier introuvable pour {model}, ignoré.")
+            print(f"❌ Folder not found for model '{model}', skipping.")
             continue
 
         for subj_dir in os.listdir(model_path):
@@ -92,35 +91,45 @@ def plot_model_comparison_boxplot(results_path, model_names, save_path="./eeg_pi
                 try:
                     with open(result_file, "r") as f:
                         data = json.load(f)
-                        if "accuracy_test" in data:
+                        accuracy = data.get("accuracy_test") or data.get("test_accuracy")
+                        if accuracy is not None:
+                            origin = "Laval" if "laval" in subj_dir.lower() else "McGill"
                             all_data.append({
-                                "Modèle": model,
-                                "Accuracy": data["accuracy_test"]
-                            })
-                        else:
-                            all_data.append({
-                                "Modèle": model,
-                                "Accuracy": data["test_accuracy"]
+                                "Model": model,
+                                "Accuracy": accuracy,
+                                "Dataset": origin
                             })
                 except Exception as e:
-                    print(f"⚠️ Erreur lecture {result_file}: {e}")
+                    print(f"⚠️ Error reading {result_file}: {e}")
 
     if not all_data:
-        print("⚠️ Aucun résultat trouvé pour les modèles spécifiés.")
+        print("⚠️ No valid results found for the specified models.")
         return
 
     df = pd.DataFrame(all_data)
 
-    # 🎨 Tracer le boxplot
+    # 🎨 Set style
     plt.figure(figsize=(10, 6))
-    sns.boxplot(data=df, x="Modèle", y="Accuracy")
-    sns.stripplot(data=df, x="Modèle", y="Accuracy", color='black', size=3, alpha=0.5, jitter=True)
-    plt.title("Comparaison des performances par modèle")
-    plt.grid(True)
+    sns.set_style("whitegrid")
+
+    # 🩶 Use a neutral gray tone for the boxplots
+    sns.boxplot(data=df, x="Model", y="Accuracy", color="whitesmoke", showfliers=False, linewidth=1.2)
+
+    # 🎯 Color points by dataset
+    sns.stripplot(data=df, x="Model", y="Accuracy", hue="Dataset", dodge=True, jitter=True,
+                  palette={"Laval": "#7CAFC4", "McGill": "#E28F83"}, alpha=0.7, size=4)
+
+    plt.title("Model Performance Comparison by Dataset", fontsize=14)
+    plt.xlabel("Model", fontsize=12)
+    plt.ylabel("Test Accuracy", fontsize=12)
+    plt.grid(True, linestyle='--', alpha=0.4)
+    plt.legend(title="Dataset", loc="upper right")
     plt.tight_layout()
-    plt.savefig(save_path)
+    plt.savefig(save_path, dpi=300)
     plt.close()
-    print(f"📦 Figure sauvegardée ici : {save_path}")
+
+    print(f"📦 Plot saved to: {save_path}")
+
 
 
 
