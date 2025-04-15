@@ -373,7 +373,7 @@ class CombinedDataset(BaseDataset):
         task_dict_mcgill,
         task_dict_laval,
         events=None,
-        epochs_length=2,
+        epochs_length=4,
         notch_filter=False,
         average_reref=False,
         keep_eeg_only=True,
@@ -504,6 +504,7 @@ class CombinedDataset(BaseDataset):
                 raw.set_eeg_reference(ref_channels="average", verbose=False)
             if self.notch_filter:
                 raw.notch_filter(np.arange(60, 241, 60), verbose=False)
+                raw.filter(l_freq=1., h_freq=100., fir_design='firwin', verbose=False)
 
             raws[key] = raw
 
