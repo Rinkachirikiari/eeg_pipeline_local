@@ -108,22 +108,29 @@ def plot_model_comparison_boxplot(results_path, model_names, save_path="./eeg_pi
 
     df = pd.DataFrame(all_data)
 
-    # 🎨 Set style
+    # 🔢 Mapping model names to numbered labels like (1), (2), ...
+    unique_models = model_names  # conserve l'ordre original
+    model_to_number = {model: f"({i+1})" for i, model in enumerate(unique_models)}
+    df['ModelNum'] = df['Model'].map(model_to_number)
+
+    # 🧭 Forcer l'ordre sur l'axe X
+    df['ModelNum'] = pd.Categorical(df['ModelNum'], categories=[f"({i+1})" for i in range(len(unique_models))], ordered=True)
+
+    # 🎨 Plotting
     plt.figure(figsize=(10, 6))
     sns.set_style("whitegrid")
 
-    # 🩶 Use a neutral gray tone for the boxplots
-    sns.boxplot(data=df, x="Model", y="Accuracy", color="whitesmoke", showfliers=False, linewidth=1.2)
+    # 🩶 Soft grayscale for boxplots
+    sns.boxplot(data=df, x="ModelNum", y="Accuracy", color="whitesmoke", showfliers=False, linewidth=1.2)
 
     # 🎯 Color points by dataset
-    sns.stripplot(data=df, x="Model", y="Accuracy", hue="Dataset", dodge=True, jitter=True,
+    sns.stripplot(data=df, x="ModelNum", y="Accuracy", hue="Dataset", dodge=True, jitter=True,
                   palette={"Laval": "#7CAFC4", "McGill": "#E28F83"}, alpha=0.7, size=4)
 
-    plt.title("Model Performance Comparison by Dataset", fontsize=14)
-    plt.xlabel("Model", fontsize=12)
+    plt.xlabel("")
     plt.ylabel("Test Accuracy", fontsize=12)
     plt.grid(True, linestyle='--', alpha=0.4)
-    plt.legend(title="Dataset", loc="upper right")
+    plt.legend(title="Dataset", loc="upper left", fontsize=8, title_fontsize=9)
     plt.tight_layout()
     plt.savefig(save_path, dpi=300)
     plt.close()

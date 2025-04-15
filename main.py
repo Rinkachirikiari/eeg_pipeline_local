@@ -98,7 +98,7 @@ if __name__ == '__main__':
     #main()
 
     #scan_all_models("./eeg_pipeline_local/results/CROSS")
-    liste = ['csp', 'mdm', 'tslr','shallow', 'deep', 'eegnet', 'conformer']
+    liste = ['csp', 'mdm', 'tslr','shallow', 'deep', 'eegnet', 'conformer', 'GGN']
     plot_model_comparison_boxplot("./eeg_pipeline_local/results/CROSS", liste)
     #boxplot_laval_mcgill_per_model()
 
