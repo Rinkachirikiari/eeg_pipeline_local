@@ -20,7 +20,6 @@ class GGN(nn.Module):
         self.spatial_decoder = SpatialDecoder(hidden_channels, hidden_channels, out_channels, 4)
 
         self.classifier = GGNClassifier(65, out_channels)
-        self.sampled_edge_indices = None
 
     def forward(self, x_temporal, x_topology):
         batch_size = x_topology.shape[0]
@@ -35,7 +34,6 @@ class GGN(nn.Module):
         # Step 1: Generate adjacency matrices and edge indices
         # Ajout de temporal features dans para learner
         sampled_edge_indices = self.connectivity_graph(x_topology, x_temporal)
-        self.sampled_edge_indices = sampled_edge_indices
 
         spatial_features = self.spatial_decoder(sampled_edge_indices, temporal_features, batch)
 

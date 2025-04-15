@@ -8,5 +8,6 @@ class TemporalEncoder(nn.Module):
         self.lstm = nn.LSTM(input_size, hidden_size, num_layers, batch_first=True)
 
     def forward(self, x):
+        self.lstm = self.lstm.to(x.device)
         output, (hn, cn) = self.lstm(x)
         return hn[-1]

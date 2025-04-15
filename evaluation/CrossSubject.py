@@ -72,6 +72,12 @@ class CrossSubject:
         total_subject = len(subject_names)
 
         for i, excluded_subject in enumerate(subject_names, start=1):
+
+            result_file = os.path.join(self.results_path, self.model_name, excluded_subject, f"{excluded_subject}_results.json")
+            if os.path.exists(result_file):
+                print(f"✅ Résultats déjà existants pour {excluded_subject}, passage au suivant.")
+                continue
+                
             print(f"\n{'_' * 60}")
             print(f"🚀 [{i}/{total_subject}]Exclusion du sujet : {excluded_subject}")
             print(f"{'_' * 60}")
@@ -186,11 +192,10 @@ class CrossSubject:
 
         else:
             print("🚀 Training Deep Learning model...")
-            # train_loader, valid_loader = prepare_dataloader(X_train_all, y_train_all, X_valid_all, y_valid_all, self.batch_size)
             train_loader = prepare_dataloader(X_train_all, y_train_all, self.batch_size, shuffle=True,
-                                              model_type=self.model_name)
+                                              model_type=self.model_name, device=self.device)
             valid_loader = prepare_dataloader(X_valid_all, y_valid_all, self.batch_size, shuffle=False,
-                                              model_type=self.model_name)
+                                              model_type=self.model_name, device=self.device)
 
             checkpoint_callback = ModelCheckpoint(
                 monitor=None,
@@ -213,7 +218,8 @@ class CrossSubject:
                 callbacks=[checkpoint_callback, early_stop_callback, loss_logger],
                 default_root_dir=self.results_path,
                 accelerator="gpu" if torch.cuda.is_available() else "cpu",
-                logger=True
+                logger=True,
+                enable_progress_bar=False
             )
 
             trainer.fit(model, train_loader, valid_loader, ckpt_path=latest_ckpt if latest_ckpt else None)
@@ -224,7 +230,7 @@ class CrossSubject:
             plot_training_loss(self.results_path, self.model_name, excluded_subject, train_losses, val_losses)
 
             test_loader = prepare_dataloader(X_test, y_test, self.batch_size, shuffle=True,
-                                             model_type=self.model_name)
+                                             model_type=self.model_name, device=self.device)
 
             test_accuracy, y_true_test, y_pred_test = evaluate_test_set(model, test_loader, self.device,
                                                                         model_type=self.model_name)
@@ -243,7 +249,7 @@ class CrossSubject:
 
         del X_train_all, y_train_all, X_valid_all, y_valid_all
         torch.cuda.empty_cache()
-        return (accuracies)
+        return accuracies
 
     def _get_available_subjects(self):
         """
@@ -273,7 +279,9 @@ class CrossSubject:
         if self.is_ml_model:
             return self.model
         else:
-            model = EEGLightningModel(self.model, learning_rate=config.LEARNING_RATE,
-                                      model_type=self.model_name)
-            model.to(self.device)
+            model = EEGLightningModel(
+                self.model,
+                learning_rate=config.LEARNING_RATE,
+                model_type=self.model_name
+            )
             return model
