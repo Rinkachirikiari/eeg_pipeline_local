@@ -10,6 +10,14 @@ from models.MLModels import create_ml_model
 from utils.stats_utils import set_global_seed, scan_all_models, plot_model_comparison_boxplot, boxplot_laval_mcgill_per_model
 import config
 
+import mne
+import warnings
+mne.set_log_level('WARNING')
+# Suppress specific warnings from MNE, Braindecode, and MOABB
+warnings.simplefilter(action='ignore', category=FutureWarning)  # Ignore FutureWarnings
+warnings.simplefilter(action='ignore', category=UserWarning)  # Ignore UserWarnings
+warnings.simplefilter(action='ignore', category=DeprecationWarning)  # Ignore DeprecationWarnings
+
 
 def main():
 
@@ -30,6 +38,7 @@ def main():
     parser.add_argument('--verbose', action='store_true', help="Enable verbose output.")
 
     args = parser.parse_args()
+    is_ml_model = args.model in config.ML_MODELS 
 
     # Suppress unnecessary warnings
     mne.set_log_level('WARNING')
@@ -58,6 +67,7 @@ def main():
             input_window_samples=config.INPUT_WINDOW_SAMPLES,
             device=config.DEVICE
         )
+    print(args.model)
 
     # Sélection de l'évaluation
     if args.evaluation == 'cross_subject':

@@ -7,7 +7,7 @@ from collections import Counter
 from sklearn.metrics import accuracy_score
 import pytorch_lightning as pl
 import datasets.GGNDataset
-
+from sklearn.preprocessing import StandardScaler
 
 def map_labels(labels, label_mapping):
     """
@@ -21,6 +21,73 @@ def map_labels(labels, label_mapping):
         Tensor of mapped labels.
     """
     return torch.tensor([label_mapping[label.item()] for label in labels], dtype=torch.long)
+
+
+
+from sklearn.preprocessing import StandardScaler
+import torch
+import numpy as np
+
+from sklearn.preprocessing import StandardScaler
+import numpy as np
+import torch
+
+def fit_scaler_and_transform_train(X_train, is_ml_model):
+    """
+    Fit a StandardScaler on X_train and return the normalized version + the scaler.
+    
+    Args:
+        X_train: Tensor or ndarray (N, C, T)
+        is_ml_model: bool — whether to flatten to (N, C*T)
+
+    Returns:
+        X_train_scaled: torch.Tensor (flattened or shaped)
+        scaler: fitted StandardScaler
+        shape_info: (C, T) for reshaping non-ML models
+    """
+    if isinstance(X_train, torch.Tensor):
+        X_train = X_train.cpu().numpy()
+
+    if is_ml_model:
+        X_flat = X_train.reshape(X_train.shape[0], -1)
+        scaler = StandardScaler().fit(X_flat)
+        X_scaled = scaler.transform(X_flat)
+        return torch.tensor(X_scaled, dtype=torch.float32), scaler, None
+
+    else:
+        N, C, T = X_train.shape
+        X_flat = X_train.reshape(N, -1)
+        scaler = StandardScaler().fit(X_flat)
+        X_scaled = scaler.transform(X_flat).reshape(N, C, T)
+        return torch.tensor(X_scaled, dtype=torch.float32), scaler, (C, T)
+
+def transform_set(X, scaler, is_ml_model, shape_info=None):
+    """
+    Apply fitted scaler to X_valid or X_test.
+    
+    Args:
+        X: Tensor or ndarray (N, C, T)
+        scaler: fitted StandardScaler
+        is_ml_model: bool
+        shape_info: (C, T) if is_ml_model=False
+
+    Returns:
+        torch.Tensor normalized
+    """
+    if isinstance(X, torch.Tensor):
+        X = X.cpu().numpy()
+
+    if is_ml_model:
+        X_flat = X.reshape(X.shape[0], -1)
+        X_scaled = scaler.transform(X_flat)
+        return torch.tensor(X_scaled, dtype=torch.float32)
+
+    else:
+        N = X.shape[0]
+        C, T = shape_info
+        X_flat = X.reshape(N, -1)
+        X_scaled = scaler.transform(X_flat).reshape(N, C, T)
+        return torch.tensor(X_scaled, dtype=torch.float32)
 
 
 def eeg_to_tensor(epochs, label_mapping):

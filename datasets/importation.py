@@ -45,14 +45,6 @@ def save_all_subjects_epochs_with_annotations(combined_dataset, output_dir="data
                 tmax = epoch_length  # Length of the epoch (in seconds)
                 epochs = mne.Epochs(raw_data, remapped_events, event_id=remapped_event_id, tmin=tmin, tmax=tmax, baseline=None, preload=True)
 
-                # Normalize the data
-                X = epochs.get_data()
-                scaler = StandardScaler()
-                for i in range(X.shape[0]):
-                    X[i, :, :] = scaler.fit_transform(X[i, :, :])  # Normalize per epoch
-
-                epochs._data = X
-
                 # Save the .fif file
                 filename = f"{subject_id}_session_{session_type}_epo.fif"
                 filepath = os.path.join(subject_folder, filename)

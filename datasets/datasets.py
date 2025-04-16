@@ -503,6 +503,7 @@ class CombinedDataset(BaseDataset):
             if self.average_reref:
                 raw.set_eeg_reference(ref_channels="average", verbose=False)
             if self.notch_filter:
+                raw.filter(l_freq=1., h_freq=100., fir_design='firwin', verbose=False)
                 raw.notch_filter(np.arange(60, 241, 60), verbose=False)
 
             raws[key] = raw
