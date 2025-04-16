@@ -19,7 +19,8 @@ from utils.train_utils import LossLoggerCallback
 
 
 class CrossSubject:
-    def __init__(self, model, model_name, data_path='./data', results_path='./results', verbose=True, is_ml_model=False):
+    def __init__(self, model, model_name, data_path='./data', results_path='./results', verbose=True,
+                 is_ml_model=False):
         self.model = model
         self.model_name = model_name
         self.data_path = data_path
@@ -37,11 +38,13 @@ class CrossSubject:
 
         os.makedirs(self.results_path, exist_ok=True)
 
-    def run(self, subject_names=None):
+    def run(self, subject_names=None, eval_fraction=(1/3)):
         """
         Exécute l'évaluation cross-subject où chaque sujet est exclu tour à tour pour être utilisé en test.
 
         Args:
+            eval_fraction: float Fraction of the test data to use for evaluation. If `eval_fraction` is less than 1.0,
+            the test data will be subsampled accordingly.
             subject_names: Liste des sujets à inclure dans l'expérience. Si None, tous les sujets disponibles sont utilisés.
 
         Returns:
@@ -52,6 +55,14 @@ class CrossSubject:
         elif isinstance(subject_names, str):
             subject_names = [subject_names]
 
+        # Fractional selection of subjects
+        if eval_fraction < 1.0:
+            np.random.seed(config.RANDOM_STATE)
+            np.random.shuffle(subject_names)
+            n_eval = max(1, int(len(subject_names) * eval_fraction))
+            print(f"Using only {n_eval}/{len(subject_names)} subjects for evaluation (eval_fraction: {eval_fraction})")
+            subject_names = subject_names[:n_eval]
+
         all_results = {}
         accuracies = []
 
@@ -59,14 +70,15 @@ class CrossSubject:
 
         for i, excluded_subject in enumerate(subject_names, start=1):
 
-            result_file = os.path.join(self.results_path, self.model_name, excluded_subject, f"{excluded_subject}_results.json")
+            result_file = os.path.join(self.results_path, self.model_name, excluded_subject,
+                                       f"{excluded_subject}_results.json")
             if os.path.exists(result_file):
                 print(f"✅ Résultats déjà existants pour {excluded_subject}, passage au suivant.")
                 continue
-                
-            print(f"\n{'_'*60}")
+
+            print(f"\n{'_' * 60}")
             print(f"🚀 [{i}/{total_subject}] Exclusion du sujet : {excluded_subject}")
-            print(f"{'_'*60}")
+            print(f"{'_' * 60}")
             sys.stdout.flush()
 
             X_test, y_test = load_subject_data(excluded_subject, self.data_path, self.label_mapping)
@@ -74,29 +86,31 @@ class CrossSubject:
             model = self._initialize_model()
 
             checkpoint_dir = os.path.join(self.results_path, self.model_name, "checkpoints")
-            latest_ckpt = self._get_latest_checkpoint(checkpoint_dir, excluded_subject) if not self.is_ml_model else None
+            latest_ckpt = self._get_latest_checkpoint(checkpoint_dir,
+                                                      excluded_subject) if not self.is_ml_model else None
 
             if latest_ckpt and not self.is_ml_model:
                 print(f"\n🔄 Reprise de l'entraînement depuis le checkpoint : {latest_ckpt}")
                 sys.stdout.flush()
 
-            list_acc = self._train_on_other_subjects(subject_names, excluded_subject, model, checkpoint_dir, latest_ckpt, X_test, y_test, all_results, accuracies)
-            
+            train_subjects = [subject for subject in self._get_available_subjects() if subject != excluded_subject]
+            self._train_on_other_subjects(train_subjects, excluded_subject, model, checkpoint_dir,
+                                                     latest_ckpt, X_test, y_test, all_results, accuracies)
+
             del model, X_test, y_test
             torch.cuda.empty_cache()
 
-  
-        if list_acc:
-            avg_accuracy = sum(list_acc) / len(list_acc)
-            print(f"\n{'='*60}")
+        if accuracies:
+            avg_accuracy = sum(accuracies) / len(accuracies)
+            print(f"\n{'=' * 60}")
             print(f"📊 Précision moyenne sur tous les sujets: {avg_accuracy:.5f}")
-            print(f"{'='*60}")
+            print(f"{'=' * 60}")
             sys.stdout.flush()
- 
 
         return all_results
 
-    def _train_on_other_subjects(self, subject_names, excluded_subject, model, checkpoint_dir, latest_ckpt, X_test, y_test, all_results, accuracies):
+    def _train_on_other_subjects(self, subject_names, excluded_subject, model, checkpoint_dir, latest_ckpt, X_test,
+                                 y_test, all_results, accuracies):
         train_losses = []
         val_losses = []
         start_epoch = 0
@@ -115,10 +129,8 @@ class CrossSubject:
 
             except ValueError:
                 print("⚠️ Impossible d'extraire l'époque du checkpoint, reprise à 0.")
-                start_epoch = 0
 
-        train_subjects = [subj for subj in subject_names if subj != excluded_subject]
-        train_subs, valid_subs = train_test_split(train_subjects, test_size=self.valid_size,
+        train_subs, valid_subs = train_test_split(subject_names, test_size=self.valid_size,
                                                   random_state=config.RANDOM_STATE)
 
         print(f"👥 Sujets entraînement: {train_subs}")
@@ -228,13 +240,12 @@ class CrossSubject:
 
         del X_train_all, y_train_all, X_valid_all, y_valid_all
         torch.cuda.empty_cache()
-        return accuracies
 
     def _get_available_subjects(self):
         return [
             name for name in os.listdir(self.data_path)
             if os.path.isdir(os.path.join(self.data_path, name)) and not name.startswith('__')
-            ]   
+        ]
 
     def _get_latest_checkpoint(self, checkpoint_dir, excluded_subject):
         """Récupère le dernier checkpoint sauvegardé pour un sujet donné."""
