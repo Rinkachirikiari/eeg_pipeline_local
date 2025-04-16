@@ -17,7 +17,7 @@ class PainMcGillDataset(BaseDataset):
         path,
         task_dict,
         events=None,
-        epochs_length=2,
+        epochs_length=4,
         notch_filter=False,
         average_reref=False,
         keep_eeg_only=True,
