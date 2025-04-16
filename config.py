@@ -30,6 +30,8 @@ TEST_SIZE = 0.15
 RANDOM_STATE = 42
 PATIENCE = 50
 
+ML_MODELS = ['svm', 'random_forest', 'csp', 'mdm', 'tslr', 'xgboost']
+
 # EEG data configuration
 N_CHANNELS = 64             # Number of EEG channels
 N_CLASSES = 2               # Number of output classes (e.g., binary classification)

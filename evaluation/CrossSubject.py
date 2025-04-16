@@ -13,7 +13,7 @@ from pipeline.train_ml import train_ml_model
 import config
 from utils.plot_utils import plot_and_save_confusion_matrix, plot_training_loss
 from utils.save_utils import save_results, save_results_ml
-from utils.data_utils import load_subject_data, prepare_dataloader, evaluate_test_set
+from utils.data_utils import load_subject_data, prepare_dataloader, evaluate_test_set, transform_set, fit_scaler_and_transform_train
 from utils.train_utils import LossLoggerCallback
 
 
@@ -165,6 +165,19 @@ class CrossSubject:
 
         if self.is_ml_model:
             print("🚀 Training ML model...")
+            
+            
+            requires_covariance = hasattr(model, 'transform') or any(
+            key in str(model).lower() for key in ["mdm", "tslr", "csp"]
+        )
+            flatten = not requires_covariance
+
+            # Normalisation
+            X_train_all, scaler, shape_info = fit_scaler_and_transform_train(X_train_all, is_ml_model=flatten)
+            X_valid_all = transform_set(X_valid_all, scaler, is_ml_model=flatten, shape_info=shape_info)
+            X_test = transform_set(X_test, scaler, is_ml_model=flatten, shape_info=shape_info)
+            print(f"📊 After normalization (train): mean={X_train_all.mean():.4f}, std={X_train_all.std():.4f}")
+
 
             result = train_ml_model(model, X_train_all, y_train_all, X_valid_all, y_valid_all)
             accuracy_valid = result["valid_accuracy"]
@@ -174,15 +187,12 @@ class CrossSubject:
             requires_covariance = hasattr(model, 'transform') or any(
                 key in str(model).lower() for key in ["mdm", "tslr", "csp"])
 
-            if not requires_covariance:
-                # ✅ Modèles comme SVM, RandomForest → Nécessitent un aplatissement
+            if flatten:
                 X_test_np = X_test.cpu().numpy().reshape(X_test.shape[0], -1)
             else:
-                # ✅ Modèles basés sur les matrices de covariance (CSP, MDM, TSLR) → Garder en 3D
                 X_test_np = X_test.cpu().numpy().astype(np.float64)
 
             y_test_np = y_test.cpu().numpy().reshape(-1)
-
             y_pred_test = trained_model.predict(X_test_np).reshape(-1)
             test_accuracy = accuracy_score(y_test_np, y_pred_test)
 
@@ -192,6 +202,12 @@ class CrossSubject:
 
         else:
             print("🚀 Training Deep Learning model...")
+            
+            X_train_all, scaler, shape_info = fit_scaler_and_transform_train(X_train_all, is_ml_model=False)
+
+            X_valid_all = transform_set(X_valid_all, scaler, is_ml_model=False, shape_info=shape_info)
+            X_test = transform_set(X_test, scaler, is_ml_model=False, shape_info=shape_info)
+            
             train_loader = prepare_dataloader(X_train_all, y_train_all, self.batch_size, shuffle=True,
                                               model_type=self.model_name, device=self.device)
             valid_loader = prepare_dataloader(X_valid_all, y_valid_all, self.batch_size, shuffle=False,

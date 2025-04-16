@@ -1,5 +1,6 @@
 /venv
 /data
+/data.tar.gz
 /datasets/__pycache__
 /models/__pycache__
 /pipeline/__pycache__
