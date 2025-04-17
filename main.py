@@ -21,7 +21,7 @@ warnings.simplefilter(action='ignore', category=DeprecationWarning)  # Ignore De
 
 def main():
 
-    set_global_seed(config.RANDOM_STATE)
+    #set_global_seed(config.RANDOM_STATE)
 
     # Argument parser to handle input arguments from the bash script
     parser = argparse.ArgumentParser(description="Run EEG evaluations.")
@@ -107,9 +107,9 @@ if __name__ == '__main__':
 
     #main()
 
-    #scan_all_models("./eeg_pipeline_local/results/CROSS")
+    scan_all_models("./eeg_pipeline_local/results/WITHIN")
     liste = ['csp', 'mdm', 'tslr','shallow', 'deep', 'eegnet', 'conformer', 'GGN']
-    plot_model_comparison_boxplot("./eeg_pipeline_local/results/CROSS", liste)
+    plot_model_comparison_boxplot("./eeg_pipeline_local/results/WITHIN", liste)
     #boxplot_laval_mcgill_per_model()
 
 

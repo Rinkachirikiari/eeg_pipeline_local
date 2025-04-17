@@ -19,7 +19,7 @@ def create_ml_model(model_name):
 
     elif model_name == 'csp':
         csp = CSP(reg=0.1)
-        model_ml = Pipeline([('csp', csp), ('svm', SVC(kernel='linear', C=1.0))])
+        model_ml = Pipeline([('csp', csp), ('svm', SVC(kernel='rbf', C=1.0))])
         return model_ml
 
     elif model_name == 'mdm':

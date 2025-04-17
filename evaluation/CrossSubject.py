@@ -38,12 +38,11 @@ class CrossSubject:
 
         os.makedirs(self.results_path, exist_ok=True)
 
-    def run(self, subject_names=None, eval_fraction=(1/3)):
+    def run(self, subject_names=None):
         """
         Exécute l'évaluation cross-subject où chaque sujet est exclu tour à tour pour être utilisé en test.
 
         Args:
-            eval_fraction: float Fraction of the test data to use for evaluation. If `eval_fraction` is less than 1.0,
             the test data will be subsampled accordingly.
             subject_names: Liste des sujets à inclure dans l'expérience. Si None, tous les sujets disponibles sont utilisés.
 
@@ -55,13 +54,6 @@ class CrossSubject:
         elif isinstance(subject_names, str):
             subject_names = [subject_names]
 
-        # Fractional selection of subjects
-        if eval_fraction < 1.0:
-            np.random.seed(config.RANDOM_STATE)
-            np.random.shuffle(subject_names)
-            n_eval = max(1, int(len(subject_names) * eval_fraction))
-            print(f"Using only {n_eval}/{len(subject_names)} subjects for evaluation (eval_fraction: {eval_fraction})")
-            subject_names = subject_names[:n_eval]
 
         all_results = {}
         accuracies = []
@@ -92,8 +84,7 @@ class CrossSubject:
             if latest_ckpt and not self.is_ml_model:
                 print(f"\n🔄 Reprise de l'entraînement depuis le checkpoint : {latest_ckpt}")
                 sys.stdout.flush()
-
-            train_subjects = [subject for subject in self._get_available_subjects() if subject != excluded_subject]
+            
             self._train_on_other_subjects(train_subjects, excluded_subject, model, checkpoint_dir,
                                                      latest_ckpt, X_test, y_test, all_results, accuracies)
 

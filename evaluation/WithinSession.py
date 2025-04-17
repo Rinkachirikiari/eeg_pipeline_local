@@ -131,8 +131,7 @@ class WithinSession:
                         X_train, X_valid = X_train_valid[train_idx], X_train_valid[valid_idx]
                         X_train, scaler, shape_info = fit_scaler_and_transform_train(X_train, is_ml_model=self.is_ml_model)
                         X_valid = transform_set(X_valid, scaler, is_ml_model=self.is_ml_model, shape_info=shape_info)
-                        print(f"📐 X_train shape: {X_train.shape}")
-                        print(f"📐 X_valid shape: {X_valid.shape}")
+                        
         
                         y_train, y_valid = y_train_valid[train_idx], y_train_valid[valid_idx]
 
@@ -203,7 +202,6 @@ class WithinSession:
                                     avg_accuracy)
                 else:
                     X_test = transform_set(X_test, scaler, is_ml_model=self.is_ml_model, shape_info=shape_info)
-                    print(f"📐 X_test shape:  {X_test.shape}")
                     
                     test_loader = prepare_dataloader(X_test, y_test, self.batch_size, shuffle=False, model_type=self.model_name)
                     test_accuracy, y_true_test, y_pred_test = evaluate_test_set(best_model, test_loader, self.device,
