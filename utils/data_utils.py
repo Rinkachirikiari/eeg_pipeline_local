@@ -6,7 +6,7 @@ import numpy as np
 from collections import Counter
 from sklearn.metrics import accuracy_score
 import pytorch_lightning as pl
-import datasets.GGNDataset
+import datasets.CustomDataset
 from sklearn.preprocessing import StandardScaler
 
 def map_labels(labels, label_mapping):
@@ -135,7 +135,7 @@ def load_session_files_cross_session(session_folder, label_mapping):
     return X_train, y_train, X_test, y_test
 
 
-def load_subject_data(subject_name, data_path, label_mapping):
+def load_subject_data(subject_name, data_path, label_mapping, device='cpu'):
     """
     Loads EEG data for both sessions of a single subject.
 
@@ -193,7 +193,6 @@ def prepare_dataloader(features, labels, batch_size=32, shuffle=False, model_typ
         return None
     features.to(device)
     labels.to(device)
-    # Create appropriate dataset based on model type
     if model_type == 'GGN':
         base_path = os.path.dirname(os.path.abspath(__file__))
         epoch_topology_path = os.path.join(base_path, '..', 'data', 'combined_topology.pt')

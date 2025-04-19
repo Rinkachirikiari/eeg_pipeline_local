@@ -16,7 +16,7 @@ def train_ml_model(model, X_train, y_train, X_valid, y_valid):
     
     # Déterminer si le modèle nécessite des matrices de covariance ou des features aplatis
     requires_covariance = hasattr(model, 'transform') or any(key in str(model).lower() for key in ["mdm", "tslr", "csp"])
-    
+
     if not requires_covariance:
         # ✅ Modèles comme SVM, RandomForest → Nécessitent un aplatissement
         X_train = X_train.cpu().numpy().reshape(X_train.shape[0], -1)  
@@ -31,6 +31,7 @@ def train_ml_model(model, X_train, y_train, X_valid, y_valid):
 
     # ✅ Entraînement du modèle
     model.fit(X_train, y_train)
+
 
     # 🎯 Évaluation sur validation
     y_valid_pred = model.predict(X_valid)

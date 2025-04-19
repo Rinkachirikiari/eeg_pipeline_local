@@ -7,9 +7,9 @@ from pipeline.train import EEGModelTrainer
 import mne
 import config
 import utils
-from utils.plot_utils import plot_training_curves
+from utils.plot_utils import plot_training_curves_by_fold
 from utils.save_utils import save_results
-from utils.data_utils import map_labels, eeg_to_tensor, prepare_dataloaders, evaluate_test_set
+from utils.data_utils import map_labels, eeg_to_tensor, prepare_dataloader, evaluate_test_set
 import matplotlib.pyplot as plt
 
 class CrossSession:
@@ -103,7 +103,7 @@ class CrossSession:
             )
 
             # Prepare DataLoaders
-            train_loader, valid_loader = prepare_dataloaders(X_train, y_train, X_valid, y_valid, self.batch_size)
+            train_loader, valid_loader = prepare_dataloader(X_train, y_train, X_valid, y_valid, self.batch_size)
 
             # Train the model
             trainer = EEGModelTrainer(
@@ -124,7 +124,6 @@ class CrossSession:
 
             # Save results and plot loss curves
             save_results(self.results_path, session_name, accuracy_test, trained_model.state_dict(), self.epochs, config.LEARNING_RATE, self.batch_size)
-            plot_training_curves(self.results_path, session_name, train_losses, valid_losses)
 
         if accuracies:
             average_accuracy = sum(accuracies) / len(accuracies)

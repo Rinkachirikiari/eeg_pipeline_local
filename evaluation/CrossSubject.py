@@ -6,17 +6,23 @@ import glob
 import re
 
 import pytorch_lightning as pl
-from pytorch_lightning.callbacks import ModelCheckpoint, EarlyStopping
+from pytorch_lightning.callbacks import ModelCheckpoint
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score
+
+from datasets.CustomDataset import CustomDataset
 from pipeline.EEGLightningModel import EEGLightningModel
+from pipeline.train import EEGModelTrainer
 from pipeline.train_ml import train_ml_model
 import config
 from utils.plot_utils import plot_and_save_confusion_matrix, plot_training_loss
 from utils.save_utils import save_results, save_results_ml
-from utils.data_utils import load_subject_data, prepare_dataloader, evaluate_test_set, transform_set, fit_scaler_and_transform_train
-from utils.train_utils import LossLoggerCallback
-
+from utils.data_utils import load_subject_data, prepare_dataloader, evaluate_test_set, transform_set, \
+    fit_scaler_and_transform_train
+from utils.train_utils import LossLoggerCallback, EarlyStopping
+from torch.utils.data import DataLoader
+import torch.optim.lr_scheduler as lr_scheduler
+from tqdm import tqdm
 
 class CrossSubject:
     def __init__(self, model, model_name, data_path='./data', results_path='./results', verbose=True,
@@ -24,6 +30,7 @@ class CrossSubject:
         self.model = model
         self.model_name = model_name
         self.data_path = data_path
+        self.preprocessed_path = None
         self.results_path = results_path
         self.verbose = verbose
         self.is_ml_model = is_ml_model
@@ -38,7 +45,7 @@ class CrossSubject:
 
         os.makedirs(self.results_path, exist_ok=True)
 
-    def run(self, subject_names=None, eval_fraction=(1/3)):
+    def run(self, subject_names=None, eval_fraction=(1/10)):
         """
         Exécute l'évaluation cross-subject où chaque sujet est exclu tour à tour pour être utilisé en test.
 
@@ -54,6 +61,23 @@ class CrossSubject:
             subject_names = self._get_available_subjects()
         elif isinstance(subject_names, str):
             subject_names = [subject_names]
+
+        self.preprocessed_path = os.path.join(".", "preprocessed")
+        os.makedirs(self.preprocessed_path, exist_ok=True)
+
+        for subj in tqdm(subject_names, desc="Prétraitement des sujets", unit="sujet"):
+            x_path = os.path.join(self.preprocessed_path, f"{subj}_X.pt")
+            y_path = os.path.join(self.preprocessed_path, f"{subj}_y.pt")
+
+            if os.path.exists(x_path) or not os.path.exists(y_path):
+                print(f"Données prétraitées trouvées pour {subj}, passage au suivant.")
+                continue
+            try:
+                X, y = load_subject_data(subj, self.data_path, self.label_mapping)
+                torch.save(X, x_path)
+                torch.save(y, y_path)
+            except Exception as e:
+                print(f"Failed to preprocess {subj}: {e}")
 
         # Fractional selection of subjects
         if eval_fraction < 1.0:
@@ -95,7 +119,7 @@ class CrossSubject:
 
             train_subjects = [subject for subject in self._get_available_subjects() if subject != excluded_subject]
             self._train_on_other_subjects(train_subjects, excluded_subject, model, checkpoint_dir,
-                                                     latest_ckpt, X_test, y_test, all_results, accuracies)
+                                          latest_ckpt, X_test, y_test, all_results, accuracies)
 
             del model, X_test, y_test
             torch.cuda.empty_cache()
@@ -111,15 +135,11 @@ class CrossSubject:
 
     def _train_on_other_subjects(self, subject_names, excluded_subject, model, checkpoint_dir, latest_ckpt, X_test,
                                  y_test, all_results, accuracies):
-        train_losses = []
-        val_losses = []
-        start_epoch = 0
         subject_results_dir = os.path.join(self.results_path, self.model_name, excluded_subject)
         os.makedirs(subject_results_dir, exist_ok=True)
 
         if latest_ckpt:
             try:
-                # 🔍 Extraction propre du numéro d'époque avec regex
                 match = re.search(r"epoch=(\d+)", latest_ckpt)
                 if match:
                     start_epoch = int(match.group(1)) + 1
@@ -137,100 +157,105 @@ class CrossSubject:
         print(f"🧐 Sujets validation: {valid_subs}")
         sys.stdout.flush()
 
-        X_train_all, y_train_all, X_valid_all, y_valid_all = [], [], [], []
+        # X_train_all, y_train_all, X_valid_all, y_valid_all = [], [], [], []
 
-        for train_subject in train_subs:
-            X_sub, y_sub = load_subject_data(train_subject, self.data_path, self.label_mapping)
-            X_train_all.append(X_sub)
-            y_train_all.append(y_sub)
+        # for train_subject in train_subs:
+        #    X_sub, y_sub = load_subject_data(train_subject, self.data_path, self.label_mapping)
+        #    X_train_all.append(X_sub)
+        #    y_train_all.append(y_sub)
 
-        for valid_subject in valid_subs:
-            X_sub, y_sub = load_subject_data(valid_subject, self.data_path, self.label_mapping)
-            X_valid_all.append(X_sub)
-            y_valid_all.append(y_sub)
+        # for valid_subject in valid_subs:
+        #    X_sub, y_sub = load_subject_data(valid_subject, self.data_path, self.label_mapping)
+        #    X_valid_all.append(X_sub)
+        #    y_valid_all.append(y_sub)
 
-        X_train_all = torch.cat(X_train_all, dim=0)
-        y_train_all = torch.cat(y_train_all, dim=0)
-        X_valid_all = torch.cat(X_valid_all, dim=0)
-        y_valid_all = torch.cat(y_valid_all, dim=0)
+        # X_train_all = torch.cat(X_train_all, dim=0)
+        # y_train_all = torch.cat(y_train_all, dim=0)
+        # X_valid_all = torch.cat(X_valid_all, dim=0)
+        # y_valid_all = torch.cat(y_valid_all, dim=0)
 
         if self.is_ml_model:
             print("🚀 Training ML model...")
             sys.stdout.flush()
-            
+
             requires_covariance = hasattr(model, 'transform') or any(
-            key in str(model).lower() for key in ["mdm", "tslr", "csp"]
+                key in str(model).lower() for key in ["mdm", "tslr", "csp"]
             )
             flatten = not requires_covariance
 
             # Normalisation
-            X_train_all, scaler, shape_info = fit_scaler_and_transform_train(X_train_all, is_ml_model=flatten)
-            X_valid_all = transform_set(X_valid_all, scaler, is_ml_model=flatten, shape_info=shape_info)
-            X_test = transform_set(X_test, scaler, is_ml_model=flatten, shape_info=shape_info)
+            # X_train_all, scaler, shape_info = fit_scaler_and_transform_train(X_train_all, is_ml_model=flatten)
+            # X_valid_all = transform_set(X_valid_all, scaler, is_ml_model=flatten, shape_info=shape_info)
+            # X_test = transform_set(X_test, scaler, is_ml_model=flatten, shape_info=shape_info)
 
+            # result = train_ml_model(model, X_train_all, y_train_all, X_valid_all, y_valid_all)
 
-            result = train_ml_model(model, X_train_all, y_train_all, X_valid_all, y_valid_all)
-
-            accuracy_valid = result["valid_accuracy"]
-            trained_model = result["trained_model"]
-
+            # accuracy_valid = result["valid_accuracy"]
+            # trained_model = result["trained_model"]
 
             if flatten:
                 X_test_np = X_test.cpu().numpy().reshape(X_test.shape[0], -1)
             else:
                 X_test_np = X_test.cpu().numpy().astype(np.float64)
 
-            y_test_np = y_test.cpu().numpy().reshape(-1)
-            y_pred_test = trained_model.predict(X_test_np).reshape(-1)
-            test_accuracy = accuracy_score(y_test_np, y_pred_test)
+        # y_test_np = y_test.cpu().numpy().reshape(-1)
+        # y_pred_test = trained_model.predict(X_test_np).reshape(-1)
+        # test_accuracy = accuracy_score(y_test_np, y_pred_test)
 
-            save_results_ml(self.results_path, self.model_name, excluded_subject, test_accuracy, model, accuracy_valid)
-            plot_and_save_confusion_matrix(self.results_path, self.model_name, excluded_subject, y_test, y_pred_test)
-
+        # save_results_ml(self.results_path, self.model_name, excluded_subject, test_accuracy, model, accuracy_valid)
+        # plot_and_save_confusion_matrix(self.results_path, self.model_name, excluded_subject, y_test, y_pred_test)
 
         else:
             print("🚀 Training Deep Learning model...")
-            
-            X_train_all, scaler, shape_info = fit_scaler_and_transform_train(X_train_all, is_ml_model=False)
 
-            X_valid_all = transform_set(X_valid_all, scaler, is_ml_model=False, shape_info=shape_info)
-            X_test = transform_set(X_test, scaler, is_ml_model=False, shape_info=shape_info)
-            
-            train_loader = prepare_dataloader(X_train_all, y_train_all, self.batch_size, shuffle=True,
-                                              model_type=self.model_name, device=self.device)
-            valid_loader = prepare_dataloader(X_valid_all, y_valid_all, self.batch_size, shuffle=False,
-                                              model_type=self.model_name, device=self.device)
-
-            checkpoint_callback = ModelCheckpoint(
-                monitor=None,
-                dirpath=checkpoint_dir,
-                filename=f"cross_subject-{excluded_subject}-{{epoch:02d}}-{{val_accuracy:.5f}}",
-                save_top_k=1,
-                save_last=True
+            # TODO Ajout d'un paramètre transform (Fit scaler) pour le dataset
+            train_dataset = CustomDataset(
+                subject_list=train_subs,
+                data_path=self.data_path,
+                preprocessed_path=self.preprocessed_path,
+                label_mapping=self.label_mapping,
+                transform=None,
+                model_type=self.model_name,
+                device=self.device
             )
 
-            early_stop_callback = EarlyStopping(
-                monitor="val_loss",
-                patience=config.PATIENCE,
-                mode="min"
+            val_dataset = CustomDataset(
+                subject_list=valid_subs,
+                data_path=self.data_path,
+                preprocessed_path=self.preprocessed_path,
+                label_mapping=self.label_mapping,
+                transform=None,
+                model_type=self.model_name,
+                device=self.device
             )
 
-            loss_logger = LossLoggerCallback(self.results_path, self.model_name, excluded_subject)
-            trainer = pl.Trainer(
-                max_epochs=self.epochs,
-                callbacks=[checkpoint_callback, early_stop_callback, loss_logger],
-                default_root_dir=self.results_path,
-                accelerator="gpu" if torch.cuda.is_available() else "cpu",
-                logger=True,
-                enable_progress_bar=False
+            train_loader = DataLoader(train_dataset, batch_size=self.batch_size, shuffle=True, num_workers=0)
+            val_loader = DataLoader(val_dataset, batch_size=self.batch_size, shuffle=False, num_workers=0)
+
+            model.to(self.device)
+
+            early_stopping = EarlyStopping(patience=config.PATIENCE, min_delta=0.0005)
+            optimizer = torch.optim.Adam(self.model.parameters(), lr=config.LEARNING_RATE)
+            scheduler = lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=10,
+                                                       verbose=True)
+
+            trainer = EEGModelTrainer(
+                model=self.model,
+                criterion=torch.nn.CrossEntropyLoss(),
+                optimizer=optimizer,
+                device=self.device,
+                early_stopping=early_stopping,
+                scheduler=scheduler,
+                model_type=self.model_name
             )
 
-            trainer.fit(model, train_loader, valid_loader, ckpt_path=latest_ckpt if latest_ckpt else None)
+            trained_model, train_losses, valid_losses = trainer.train(train_loader, val_loader,
+                                                                      epochs=self.epochs)
 
-            train_losses = loss_logger.train_losses
-            val_losses = loss_logger.val_losses
+            #train_losses = loss_logger.train_losses
+            #val_losses = loss_logger.val_losses
 
-            plot_training_loss(self.results_path, self.model_name, excluded_subject, train_losses, val_losses)
+            #plot_training_loss(self.results_path, self.model_name, excluded_subject, train_losses, val_losses)
 
             test_loader = prepare_dataloader(X_test, y_test, self.batch_size, shuffle=True,
                                              model_type=self.model_name, device=self.device)
@@ -250,7 +275,7 @@ class CrossSubject:
             print(f"🎯 Précision test pour {excluded_subject}: {test_accuracy:.5f}")
             print(f"{'_' * 60}\n")
 
-        del X_train_all, y_train_all, X_valid_all, y_valid_all
+        # del X_train_all, y_train_all, X_valid_all, y_valid_all
         torch.cuda.empty_cache()
 
     def _get_available_subjects(self):

@@ -2,6 +2,8 @@ import argparse
 import warnings
 import numpy as np
 import mne
+import torch
+
 from evaluation.CrossSubject import CrossSubject
 from evaluation.WithinSession import WithinSession
 from models.BrainDecodeModels import create_braindecode_model
@@ -38,7 +40,6 @@ def main():
     parser.add_argument('--verbose', action='store_true', help="Enable verbose output.")
 
     args = parser.parse_args()
-    is_ml_model = args.model in config.ML_MODELS 
 
     # Suppress unnecessary warnings
     mne.set_log_level('WARNING')
@@ -102,15 +103,73 @@ def main():
 
 
 
+def run_from_ide(evaluation='cross_subject', model_type='shallow', subjects=None,
+                 data_path='./data', results_path='./results', verbose=False):
+    """
+    Run the main functionality directly from the IDE with specified arguments.
+
+    Args:
+        evaluation (str): Type of evaluation ('cross_subject' or 'within_session')
+        model_type (str): Model type ('shallow', 'deep', 'eegnet', 'conformer', 'GGN')
+        subjects (list, optional): List of subject names to include
+        data_path (str): Path to the EEG data directory
+        results_path (str): Path to save evaluation results
+        verbose (bool): Enable verbose output
+    """
+    is_ml_model = model_type in config.ML_MODELS
+
+    # Initialisation du modèle
+    if is_ml_model:
+        model = create_ml_model(model_type)
+    else:
+        model = create_braindecode_model(
+            model_type=model_type,
+            n_classes=config.N_CLASSES,
+            n_channels=config.N_CHANNELS,
+            input_window_samples=config.INPUT_WINDOW_SAMPLES,
+            device=config.DEVICE
+        )
+
+    # Sélection de l'évaluation
+    if evaluation == 'cross_subject':
+        evaluator = CrossSubject(
+            model=model,
+            model_name=model_type,
+            data_path=data_path,
+            results_path=results_path,
+            verbose=verbose,
+            is_ml_model=is_ml_model
+        )
+    elif evaluation == 'within_session':
+        evaluator = WithinSession(
+            model=model,
+            model_name=model_type,
+            data_path=data_path,
+            results_path=results_path,
+            verbose=verbose,
+            is_ml_model=is_ml_model
+        )
+    else:
+        raise ValueError("Invalid evaluation type provided.")
+
+    # Exécution de l'évaluation
+    print(f"Running {evaluation} evaluation using the {model} model...")
+    results = evaluator.run(subjects)
+
+    # Affichage des résultats
+    print("\nEvaluation Results:")
+    for subject, result in results.items():
+        print(f"Subject: {subject}, Test Accuracy: {result['test_accuracy']:.2f}")
+
 
 if __name__ == '__main__':
-
-    #main()
-
-    #scan_all_models("./eeg_pipeline_local/results/CROSS")
-    liste = ['csp', 'mdm', 'tslr','shallow', 'deep', 'eegnet', 'conformer', 'GGN']
-    plot_model_comparison_boxplot("./eeg_pipeline_local/results/CROSS", liste)
-    #boxplot_laval_mcgill_per_model()
+    # main()
+    print('cuda' if torch.cuda.is_available() else 'cpu')
+    run_from_ide(
+        evaluation='cross_subject',
+        model_type='GGN',
+        verbose=True
+    )
 
 
 

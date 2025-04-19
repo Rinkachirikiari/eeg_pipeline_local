@@ -1,71 +1,69 @@
+import os
+
 import torch
 from torch.utils.data import Dataset
-
+from tqdm import tqdm
 from utils.data_utils import load_subject_data
 
 
 class CustomDataset(Dataset):
-    def __init__(self, subject_list, data_path, label_mapping, transform=None):
+    def __init__(self, subject_list, data_path, preprocessed_path, label_mapping, transform=None, model_type=None, device='cpu'):
         self.subject_list = subject_list
         self.data_path = data_path
+        self.preprocessed_path = preprocessed_path
         self.label_mapping = label_mapping
         self.transform = transform
+        self.device = device
 
-        self.samples_info = []
-        self.cumulative_samples = [0]
+        self.topology = None
+        if model_type == 'GGN':
+            topology_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'combined_topology.pt')
+            self.topology = torch.load(topology_path).to(device)
 
+        self.samples = []
         print(f"Initializing dataset for subjects: {self.subject_list}")
-        total_samples = 0
-        for subject_name in self.subject_list:
+        for subject_id in tqdm(subject_list, desc="Loading subjects", unit="subject"):
             try:
-                X_sub, y_sub = load_subject_data(subject_name, self.data_path, self.label_mapping)
-                n_samples = X_sub.shape[0]
-                self.samples_info.append((subject_name, n_samples))
-                total_samples += n_samples
-                self.cumulative_samples.append(total_samples)
-                del X_sub, y_sub
-                torch.cuda.empty_cache()
-                print(f"  - Found {n_samples} samples for subject {subject_name}")
+                X, y = load_subject_data(subject_id, data_path, label_mapping)
+                if X is not None:
+                    self.samples.extend([{'subject': subject_id, 'trial_idx': i} for i in range(len(X))])
+                else:
+                    print(f"  Warning: No data found for subject {subject_id}.")
             except Exception as e:
-                print(f"Error loading data for subject {subject_name} during init: {e}")
+                print(f"  Warning loading subject {subject_id}: {e}")
 
-        self._length = total_samples
-        print(f"Dataset initialized with {self._length} total samples.")
-
-        self._cached_subject_name = None
-        self._cached_data = None
+        print(f"CustomDataset initialized with {len(self.samples)} samples.")
 
     def __len__(self):
-        return self._length
+        return len(self.samples)
 
     def __getitem__(self, idx):
-        if idx < 0 or idx >= self._length:
-            raise IndexError("Index out of range")
+        sample = self.samples[idx]
+        subject_id, trial_idx = sample['subject'], sample['trial_idx']
 
-        subject_idx = -1
-        for i in range(len(self.cumulative_samples) - 1):
-            if self.cumulative_samples[i] <= idx < self.cumulative_samples[i + 1]:
-                subject_idx = i
-                break
+        try:
+            X, y = self.load_tensor_data(subject_id, self.preprocessed_path)
+            if X is None:
+                raise RuntimeError(f"No data for subject {subject_id}")
 
-        subject_name, _ = self.samples_info[subject_idx]
-        sample_idx_in_subject = idx - self.cumulative_samples[subject_idx]
+            x_trial = torch.tensor(X[trial_idx], dtype=torch.float32)
+            y_label = torch.tensor(y[trial_idx], dtype=torch.long)
 
-        if subject_name == self._cached_subject_name:
-            X_sub, y_sub = self._cached_data
-        else:
-            try:
-                X_sub, y_sub = load_subject_data(subject_name, self.data_path, self.label_mapping)
-                self._cached_subject_name = subject_name
-                self._cached_data = (X_sub, y_sub)
-            except Exception as e:
-                print(f"Error loading data for subject {subject_name} in getitem: {e}")
-                raise e
+            if self.transform:
+                x_trial = self.transform(x_trial)
 
-        sample_X = X_sub[sample_idx_in_subject]
-        sample_y = y_sub[sample_idx_in_subject]
+            x_trial = x_trial.to(self.device)
 
-        if self.transform:
-            sample_X = self.transform(sample_X)
+            return (x_trial, self.topology, y_label) if self.topology is not None else (x_trial, y_label)
 
-        return sample_X, sample_y
+        except Exception as e:
+            print(f"Error accessing sample {idx} (subject: {subject_id}, trial: {trial_idx}): {e}")
+            raise
+
+    def load_tensor_data(self, subject_name, data_path):
+        try:
+            X = torch.load(os.path.join(data_path, f"{subject_name}_X.pt"))
+            y = torch.load(os.path.join(data_path, f"{subject_name}_y.pt"))
+            return X, y
+        except FileNotFoundError:
+            raise FileNotFoundError(f"No preprocessed data found for {subject_name} in {data_path}")
