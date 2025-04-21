@@ -9,8 +9,11 @@ from pipeline.train_ml import train_ml_model
 import config
 from utils.plot_utils import plot_training_curves_by_fold, plot_and_save_confusion_matrix
 from utils.save_utils import save_results, save_results_ml
-from utils.data_utils import load_subject_data, prepare_dataloader, evaluate_test_set, fit_scaler_and_transform_train, transform_set
+from utils.data_utils import load_subject_data, prepare_dataloader, evaluate_test_set, \
+    transform_set, fit_scaler
 from utils.train_utils import EarlyStopping
+from braindecode.augmentation import Compose
+from braindecode.augmentation import FTSurrogate, FrequencyShift, SmoothTimeMask, ChannelsDropout
 import torch.optim.lr_scheduler as lr_scheduler
 
 
@@ -88,7 +91,6 @@ class WithinSession:
                 X_train_valid, X_test, y_train_valid, y_test = train_test_split(
                     X, y, test_size=test_size, stratify=y, random_state=self.random_state
                 )
-                
 
                 skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=self.random_state)
                 fold_accuracies = []
@@ -110,9 +112,9 @@ class WithinSession:
                         )
                         flatten = not requires_covariance
 
-                        X_train, scaler, shape_info = fit_scaler_and_transform_train(X_train, is_ml_model=flatten)
+                        X_train, scaler, shape_info = fit_scaler(X_train, is_ml_model=flatten)
                         X_valid = transform_set(X_valid, scaler, is_ml_model=flatten, shape_info=shape_info)
-                        
+
                         result = train_ml_model(model_fold, X_train, y_train, X_valid, y_valid)
                         fold_accuracies.append(result["valid_accuracy"])
 
@@ -129,16 +131,29 @@ class WithinSession:
                         print(f"\n🔍 Running fold {fold + 1}/{n_splits} for subject {subject_name}")
 
                         X_train, X_valid = X_train_valid[train_idx], X_train_valid[valid_idx]
-                        X_train, scaler, shape_info = fit_scaler_and_transform_train(X_train, is_ml_model=self.is_ml_model)
+                        scaler, shape_info = fit_scaler(X_train, is_ml_model=self.is_ml_model)
+                        X_train = transform_set(X_train, scaler, is_ml_model=self.is_ml_model, shape_info=shape_info)
                         X_valid = transform_set(X_valid, scaler, is_ml_model=self.is_ml_model, shape_info=shape_info)
-                        
-        
+
                         y_train, y_valid = y_train_valid[train_idx], y_train_valid[valid_idx]
 
+                        sfreq = 256
+                        mask_duration_s = 0.5
+
+                        data_augmentation = Compose([
+                            FTSurrogate(probability=0.5, phase_noise_magnitude=0.5, random_state=0),
+                            FrequencyShift(probability=0.5, sfreq=sfreq, max_delta_freq=1.0, random_state=1),
+                            SmoothTimeMask(probability=0.5, mask_len_samples=int(sfreq * mask_duration_s),
+                                           random_state=2),
+                            ChannelsDropout(probability=0.5, p_drop=0.2, random_state=3),
+                        ])
+
                         train_loader = prepare_dataloader(X_train, y_train, self.batch_size, shuffle=True,
-                                                         model_type=self.model_name)
+                                                          model_type=self.model_name,
+                                                          data_augmentation=data_augmentation)
+
                         valid_loader = prepare_dataloader(X_valid, y_valid, self.batch_size, shuffle=False,
-                                                         model_type=self.model_name)
+                                                          model_type=self.model_name)
 
                         early_stopping = EarlyStopping(patience=config.PATIENCE, min_delta=0.0005)
                         optimizer = torch.optim.Adam(self.model.parameters(), lr=config.LEARNING_RATE)
@@ -168,7 +183,8 @@ class WithinSession:
                             best_model_state = trained_model.state_dict()
 
                         print(f"✅ Fold {fold + 1}/{n_splits} Validation Accuracy: {accuracy_valid:.5f}")
-                        plot_training_curves_by_fold(self.results_path, self.model_name, subject_name, fold,
+                        plot_training_curves_by_fold(self.results_path, self.model_name, 'within_session',
+                                                     subject_name, fold,
                                                      train_losses, valid_losses)
 
                 avg_accuracy = sum(fold_accuracies) / len(fold_accuracies)
@@ -176,7 +192,7 @@ class WithinSession:
                 print(f"\n🎯 Average validation accuracy for {subject_name}: {avg_accuracy:.5f}")
 
                 if self.is_ml_model:
-                    
+
                     requires_covariance = hasattr(best_model, 'transform') or any(
                         key in str(best_model).lower() for key in ["mdm", "tslr", "csp"]
                     )
@@ -184,14 +200,11 @@ class WithinSession:
 
                     # Transformation test
                     X_test = transform_set(X_test, scaler, is_ml_model=flatten, shape_info=shape_info)
-        
 
                     if flatten:
                         X_test = X_test.cpu().numpy().reshape(X_test.shape[0], -1)
                     else:
                         X_test = X_test.cpu().numpy()
-                    
-        
 
                     y_true_test = y_test.cpu().numpy().reshape(-1) if isinstance(y_test,
                                                                                  torch.Tensor) else y_test.reshape(-1)
@@ -202,11 +215,14 @@ class WithinSession:
                                     avg_accuracy)
                 else:
                     X_test = transform_set(X_test, scaler, is_ml_model=self.is_ml_model, shape_info=shape_info)
-                    
-                    test_loader = prepare_dataloader(X_test, y_test, self.batch_size, shuffle=False, model_type=self.model_name)
+
+                    test_loader = prepare_dataloader(X_test, y_test, self.batch_size, shuffle=False,
+                                                     model_type=self.model_name)
                     test_accuracy, y_true_test, y_pred_test = evaluate_test_set(best_model, test_loader, self.device,
                                                                                 model_type=self.model_name)
-                    save_results(self.results_path, self.model_name, subject_name, test_accuracy, best_model_state,
+                    save_results(self.results_path, self.model_name, 'within_session', subject_name,
+                                 test_accuracy,
+                                 best_model_state,
                                  self.epochs, config.LEARNING_RATE, self.batch_size, avg_accuracy)
 
                 test_accuracies.append(test_accuracy)
@@ -218,7 +234,8 @@ class WithinSession:
 
                 print(f"🚀 Test Accuracy for {subject_name}: {test_accuracy:.5f}")
 
-                plot_and_save_confusion_matrix(self.results_path, self.model_name, subject_name, y_true_test,
+                plot_and_save_confusion_matrix(self.results_path, self.model_name, 'within_session', subject_name,
+                                               y_true_test,
                                                y_pred_test)
 
                 pbar.update(1)
@@ -232,8 +249,8 @@ class WithinSession:
         return all_results
 
     def _get_available_subjects(self):
-        
+
         return [
-                name for name in os.listdir(self.data_path)
-                if os.path.isdir(os.path.join(self.data_path, name)) and not name.startswith('__')
-            ]
+            name for name in os.listdir(self.data_path)
+            if os.path.isdir(os.path.join(self.data_path, name)) and not name.startswith('__')
+        ]
