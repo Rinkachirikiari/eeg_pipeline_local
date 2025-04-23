@@ -1,18 +1,32 @@
-# EEG Model Training and Benchmarking
+# TOWARDS GENERALIZABLE LEARNING MODELS FOR EEG-BASED IDENTIFICATION OF PAIN PERCEPTION
 
-This repository is a customized implementation inspired by MOABB (Mother of All BCI Benchmarks). It is designed to train and benchmark machine learning models on EEG datasets. The primary goal is to evaluate model performance and generalizability across multiple EEG datasets and sessions.
+This repository is a customized implementation inspired by MOABB (Mother of All BCI Benchmarks). It is designed to train and benchmark machine learning models on EEG datasets. The primary goal is to evaluate model performance and generalizability across participants of the sharded dataset.
 
 
 ## Key Features
 
-- **Custom Dataset Integration**: Easily incorporate and process EEG datasets with a structured folder setup.
-- **Flexible Pipeline**: Modular design for training and testing machine learning models.
-- **Benchmarking**: Compare model performance using standardized metrics.
-- **Multi-Session Support**: Handle EEG data from multiple sessions seamlessly.
+🧩 Custom Dataset Integration
+Easily incorporate your own EEG datasets using a structured folder layout. Supports both raw and preprocessed data, enabling fast prototyping and flexible compatibility with BIDS-style or MOABB-style setups.
+
+⚙️ Modular & Flexible Pipeline
+Clean and modular training pipeline supporting both classical machine learning and deep learning models. Includes preprocessing, training, evaluation, results saving with minimal boilerplate and checkpoints.
+
+📊 Benchmarking & Reproducibility
+Compare multiple models using standardized evaluation protocols (within- and cross-participant), reproducible seeds, and consistent data splits. Designed for fair comparison across model families.
+
+🧠 Multi-Session & Cross-Site Support
+Seamlessly handles EEG data from different sessions and acquisition sites. Includes functionality to merge sessions and ensure consistent channel mapping across diverse setups.
+
+🗂️ Result Logging & Visualization
+Automatically saves metrics, confusion matrices, and loss curves. Easily export figures and summaries for publications or reports.
 
 ## EEG Signal Acquisition
 
-The 10–20 International Positioning System is a widely used method for placing electrodes on the scalp for EEG signal recording. This system ensures standardized electrode placement, maintaining proportionality with the scalp's size and shape and preserving the relationship between each location and the underlying brain areas. High-quality EEG signals require the use of high-performance electrodes that provide consistent electrical contact with the skin, characterized by low impedance [1].
+The 10–20 International Positioning System is a widely used method for placing electrodes on the scalp for EEG signal recording. This system ensures standardized electrode placement, maintaining proportionality with the scalp's size and shape and preserving the relationship between each location and the underlying brain areas. High-quality EEG signals require the use of high-performance electrodes that provide consistent electrical contact with the skin, characterized by low impedance [1]. In our recordings, 64 active electrodes were used, following the 10–20 layout, with reference at FCz and ground at AFz. This configuration offers balanced sensitivity to both frontal and posterior brain regions, making it suitable for pain and sensory processing studies.
+
+To ensure high signal quality, we used low-impedance, high-performance electrodes, and kept impedance below 10 kΩ during acquisition. Such setup ensures stable contact with the scalp, minimizing noise and signal drift, crucial for capturing subtle patterns in brain activity. EEG signals were recorded at 1000 Hz and later downsampled to 250 Hz to reduce computational load while retaining relevant frequency content.  To ensure clean signals, a bandpass filter between 1 and 100 Hz was applied to isolate relevant neural frequencies, and a notch filter at 60 Hz was used to remove powerline noise.
+
+All EEG data are provided in BIDS-compliant format, ensuring compatibility with common EEG analysis toolkits such as MNE-Python and EEGLAB.
 
 ## Repository Overview
 
@@ -102,5 +116,35 @@ results/
 │   └── ...
 ```
 
+## 🚀 Running on Compute Canada (SLURM)
+If you're using a Compute Canada cluster (e.g., Cedar, Béluga, or Narval), you can launch your experiment using a SLURM script.
+
+Here is an example to run a cross-subject evaluation with a deep learning model:
+```bash
+#!/bin/bash
+#SBATCH --account=def-yourpi       # Replace with your allocation account
+#SBATCH --job-name=eeg_run
+#SBATCH --nodes=1
+#SBATCH --gpus=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=16G
+#SBATCH --time=03:00:00
+#SBATCH --output=logs/%x-%j.out
+
+module load python/3.10
+source ~/your-env/bin/activate   # Activate your virtualenv or conda environment
+
+# Run the evaluation
+python main.py \
+  --evaluation cross_subject \
+  --model eegnet \
+  --data_path ./data \
+  --results_path ./results \
+  --verbose
+```
+
 ## References
- 1. Apicella A, & al., "Machine Learning Strategies to Improve Generalization in EEG-based Emotion Assessment: a Systematic Review",  Apicella
+ 1. Apicella A, & al., "Machine Learning Strategies to Improve Generalization in EEG-based Emotion Assessment: a Systematic Review" 2024
+ 2. Schirrmeister R. T., et al., "Deep learning with convolutional neural networks for EEG decoding and visualization" 2017
+ 3. Roy Y., et al., "Deep learning-based electroencephalography analysis: a systematic review" 2020
+ 4. Chevallier S., et al., "The largest EEG-based BCI reproducibility study for open and reproducible science" 2024
