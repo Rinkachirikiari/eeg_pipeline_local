@@ -69,8 +69,7 @@ def scan_all_models(results_path):
 
 def plot_model_comparison_boxplot(results_path, model_names, save_path="./eeg_pipeline_local/results/boxplot_model_comparison.png"):
     """
-    Generates a boxplot of test accuracies for multiple models, 
-    with soft grayscale boxplots and colored points by dataset origin (Laval or McGill).
+    Generates a boxplot of test accuracies for multiple models,
 
     Args:
         results_path (str): Path to the directory containing model results.
@@ -93,11 +92,9 @@ def plot_model_comparison_boxplot(results_path, model_names, save_path="./eeg_pi
                         data = json.load(f)
                         accuracy = data.get("accuracy_test") or data.get("test_accuracy")
                         if accuracy is not None:
-                            origin = "Laval" if "laval" in subj_dir.lower() else "McGill"
                             all_data.append({
                                 "Model": model,
-                                "Accuracy": accuracy,
-                                "Dataset": origin
+                                "Accuracy": accuracy
                             })
                 except Exception as e:
                     print(f"⚠️ Error reading {result_file}: {e}")
@@ -109,28 +106,26 @@ def plot_model_comparison_boxplot(results_path, model_names, save_path="./eeg_pi
     df = pd.DataFrame(all_data)
 
     # 🔢 Mapping model names to numbered labels like (1), (2), ...
-    unique_models = model_names  # conserve l'ordre original
+    unique_models = model_names  # keep original order
     model_to_number = {model: f"({i+1})" for i, model in enumerate(unique_models)}
     df['ModelNum'] = df['Model'].map(model_to_number)
 
-    # 🧭 Forcer l'ordre sur l'axe X
+    # 🧭 Forcing order on X-axis
     df['ModelNum'] = pd.Categorical(df['ModelNum'], categories=[f"({i+1})" for i in range(len(unique_models))], ordered=True)
 
-    # 🎨 Plotting
+    # 🎨 Plot
     plt.figure(figsize=(10, 6))
     sns.set_style("whitegrid")
 
     # 🩶 Soft grayscale for boxplots
     sns.boxplot(data=df, x="ModelNum", y="Accuracy", color="whitesmoke", showfliers=False, linewidth=1.2)
 
-    # 🎯 Color points by dataset
-    sns.stripplot(data=df, x="ModelNum", y="Accuracy", hue="Dataset", dodge=True, jitter=True,
-                  palette={"Laval": "#7CAFC4", "McGill": "#E28F83"}, alpha=0.7, size=4)
+    # 🎯 Soft blue points
+    sns.stripplot(data=df, x="ModelNum", y="Accuracy", color="#7CAFC4", jitter=True, alpha=0.6, size=4)
 
     plt.xlabel("")
     plt.ylabel("Test Accuracy", fontsize=12)
     plt.grid(True, linestyle='--', alpha=0.4)
-    plt.legend(title="Dataset", loc="upper left", fontsize=8, title_fontsize=9)
     plt.tight_layout()
     plt.savefig(save_path, dpi=300)
     plt.close()

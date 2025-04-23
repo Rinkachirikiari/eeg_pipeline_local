@@ -75,6 +75,9 @@ class CrossSubject:
 
             X_test, y_test = load_subject_data(excluded_subject, self.data_path, self.label_mapping)
 
+            all_available_subjects = self._get_available_subjects()
+            train_subjects = [subj for subj in all_available_subjects if subj != excluded_subject]
+
             model = self._initialize_model()
 
             checkpoint_dir = os.path.join(self.results_path, self.model_name, "checkpoints")

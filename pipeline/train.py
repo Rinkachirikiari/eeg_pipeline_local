@@ -20,7 +20,7 @@ from utils.train_utils import EarlyStopping
 
 class EEGModelTrainer:
     def __init__(self, model, criterion, optimizer, device='cuda', early_stopping=None, scheduler=None,
-                 model_type=None,  checkpoint_dir=None, excluded_subject=None):
+                 model_type=None, checkpoint_dir=None, excluded_subject=None):
         self.best_valid_accuracy = 0.0
         self.excluded_subject = excluded_subject
         self.model = model
@@ -37,9 +37,10 @@ class EEGModelTrainer:
         self.model.to(self.device)
         train_losses = []
         valid_losses = []
+        train_accuracies = []  # 🔥 NEW
+        valid_accuracies = []  # 🔥 NEW
         scaler = torch.cuda.amp.GradScaler()
 
-        # Ensure checkpoint directory exists
         if self.checkpoint_dir:
             os.makedirs(self.checkpoint_dir, exist_ok=True)
 
@@ -49,17 +50,21 @@ class EEGModelTrainer:
 
             self.model.train()
             running_train_loss = 0.0
+            correct_train_preds = 0  # 🔥 NEW
+            total_train_preds = 0     # 🔥 NEW
 
-            # ---------------- Training loop ----------------
             if self.model_type == 'GGN':
                 train_iter = tqdm(train_loader, desc=f"Epoch {epoch + 1} [Train]", leave=False)
                 for X_batch, topology, y_batch in train_iter:
-                    X_batch, topology, y_batch = X_batch.to(self.device), topology.to(self.device), y_batch.to(
-                        self.device)
+                    X_batch, topology, y_batch = X_batch.to(self.device), topology.to(self.device), y_batch.to(self.device)
                     self.optimizer.zero_grad()
                     with torch.cuda.amp.autocast():
                         outputs = self.model(X_batch, topology)
                         train_loss = self.criterion(outputs, y_batch)
+                    preds = torch.argmax(outputs, dim=1)  # 🔥 NEW
+                    correct_train_preds += (preds == y_batch).sum().item()  # 🔥 NEW
+                    total_train_preds += y_batch.size(0)  # 🔥 NEW
+
                     scaler.scale(train_loss).backward()
                     scaler.step(self.optimizer)
                     scaler.update()
@@ -72,15 +77,20 @@ class EEGModelTrainer:
                     with torch.cuda.amp.autocast():
                         outputs = self.model(X_batch)
                         train_loss = self.criterion(outputs, y_batch)
+                    preds = torch.argmax(outputs, dim=1)  # 🔥 NEW
+                    correct_train_preds += (preds == y_batch).sum().item()  # 🔥 NEW
+                    total_train_preds += y_batch.size(0)  # 🔥 NEW
+
                     scaler.scale(train_loss).backward()
                     scaler.step(self.optimizer)
                     scaler.update()
                     running_train_loss += train_loss.item()
 
             average_train_loss = running_train_loss / len(train_loader)
+            average_train_accuracy = correct_train_preds / total_train_preds if total_train_preds > 0 else 0.0  # 🔥 NEW
             train_losses.append(average_train_loss)
+            train_accuracies.append(average_train_accuracy)  # 🔥 NEW
 
-            # ---------------- Validation loop ----------------
             self.model.eval()
             running_valid_loss = 0.0
             correct_preds = 0
@@ -111,11 +121,10 @@ class EEGModelTrainer:
                             running_valid_loss += valid_loss.item()
 
             average_valid_loss = running_valid_loss / len(valid_loader)
+            average_valid_accuracy = correct_preds / total_preds if total_preds > 0 else 0.0  # 🔥 NEW
             valid_losses.append(average_valid_loss)
+            valid_accuracies.append(average_valid_accuracy)  # 🔥 NEW
 
-            accuracy = correct_preds / total_preds if total_preds > 0 else 0.0
-
-            # ---------------- Scheduler & Early Stopping ----------------
             if self.scheduler:
                 prev_lr = self.optimizer.param_groups[0]['lr']
                 self.scheduler.step(average_valid_loss)
@@ -127,8 +136,8 @@ class EEGModelTrainer:
                 print(f"🛑 Early stopping triggered at epoch {epoch + 1}")
                 break
 
-            print(f"Epoch [{epoch + 1}/{epochs}], Train Loss: {average_train_loss:.4f}, "
-                  f"Valid Loss: {average_valid_loss:.4f}, Accuracy: {accuracy:.4f}")
+            print(f"Epoch [{epoch + 1}/{epochs}], Train Loss: {average_train_loss:.4f}, Train Acc: {average_train_accuracy:.4f}, "
+                  f"Valid Loss: {average_valid_loss:.4f}, Valid Acc: {average_valid_accuracy:.4f}")  # 🔥 UPDATED
 
             if self.checkpoint_dir and self.excluded_subject:
                 last_ckpt_path = os.path.join(
@@ -142,24 +151,23 @@ class EEGModelTrainer:
                     'valid_loss': average_valid_loss
                 }, last_ckpt_path)
 
-                # Save best accuracy checkpoint
-                if accuracy > self.best_valid_accuracy:
-                    self.best_valid_accuracy = accuracy
+                if average_valid_accuracy > self.best_valid_accuracy:
+                    self.best_valid_accuracy = average_valid_accuracy
                     best_ckpt_path = os.path.join(
                         self.checkpoint_dir,
-                        f"cross_subject-{self.excluded_subject}-epoch={epoch:02d}-val_accuracy={accuracy:.5f}.pt"
+                        f"cross_subject-{self.excluded_subject}-epoch={epoch:02d}-val_accuracy={average_valid_accuracy:.5f}.pt"
                     )
                     torch.save({
                         'epoch': epoch,
                         'model_state_dict': self.model.state_dict(),
                         'optimizer_state_dict': self.optimizer.state_dict(),
-                        'valid_accuracy': accuracy
+                        'valid_accuracy': average_valid_accuracy
                     }, best_ckpt_path)
 
             gc.collect()
             torch.cuda.empty_cache()
 
-        return self.model, train_losses, valid_losses
+        return self.model, train_losses, valid_losses, train_accuracies, valid_accuracies
         
 
 class EEGModelLightning(pl.LightningModule):
@@ -193,6 +201,7 @@ class EEGModelLightning(pl.LightningModule):
         self.log("train_accuracy", acc, prog_bar=True, on_epoch=True, logger=True)  # ⬅️ Ajout au logger
         
         return loss
+
 
     def validation_step(self, batch, batch_idx):
         X_val, y_val = batch

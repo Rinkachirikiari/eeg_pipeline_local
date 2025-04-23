@@ -155,7 +155,7 @@ class WithinSession:
                             model_type=self.model_name
                         )
 
-                        trained_model, train_losses, valid_losses = trainer.train(train_loader, valid_loader,
+                        trained_model, train_losses, valid_losses, train_accuracies, val_accuracies = trainer.train(train_loader, valid_loader,
                                                                                   epochs=self.epochs)
                         # Pass valid loader instead of X_valid, y_valid
                         accuracy_valid, _, _ = evaluate_test_set(trained_model, valid_loader, self.device,
@@ -169,7 +169,7 @@ class WithinSession:
 
                         print(f"✅ Fold {fold + 1}/{n_splits} Validation Accuracy: {accuracy_valid:.5f}")
                         plot_training_curves_by_fold(self.results_path, self.model_name, subject_name, fold,
-                                                     train_losses, valid_losses)
+                                                     train_losses, valid_losses, train_accuracies, val_accuracies)
 
                 avg_accuracy = sum(fold_accuracies) / len(fold_accuracies)
                 accuracies.append(avg_accuracy)
