@@ -142,6 +142,9 @@ python main.py \
   --results_path ./results \
   --verbose
 ```
+## Appendix
+
+📄 For additional analyses and results, see the [Appendix](appendix.md)
 
 ## References
  1. Apicella A, & al., "Machine Learning Strategies to Improve Generalization in EEG-based Emotion Assessment: a Systematic Review" 2024
