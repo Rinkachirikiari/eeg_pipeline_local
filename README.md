@@ -34,10 +34,10 @@ All EEG data are provided in BIDS-compliant format, ensuring compatibility with 
   - Example structure:
     ```
     ./data/
-    ├── laval_XX/
+    ├── xxxxx_05/
     │   ├── session_0_epo.fif
     │   └── session_1_epo.fif
-    └── mcgill_XX/
+    └── xxxxxx_03/
         ├── session_0_epo.fif
     │   └── session_1_epo.fif
     ```
@@ -48,7 +48,7 @@ All EEG data are provided in BIDS-compliant format, ensuring compatibility with 
 
 1. Clone the repository:
    ```bash
-   https://github.com/Rinkachirikiari/eeg_pipeline_local.git
+   git clone https://anonymous.4open.science/r/eeg_pipeline_local-2108
    cd eeg_pipeline_local
    ```
 2. Install dependencies:
@@ -63,7 +63,7 @@ Model training and evaluation are executed via the `main.py` script, which suppo
 ### 🔧 Basic Usage
 
 ```bash
-python main.py --evaluation EVAL_TYPE --model MODEL_NAME --subjects laval_XX + mcgill_XX +.. --data_path "./data" --results_path "./results" --verbose
+python main.py --evaluation EVAL_TYPE --model MODEL_NAME --subjects xxxxx_05 + xxxxxx_03 +.. --data_path "./data" --results_path "./results" --verbose
 ```
 ℹ️ NB: To include all participants, simply omit the --subjects argument.
 The script will automatically load and evaluate on all available participants in the dataset folder.
@@ -79,7 +79,7 @@ python main.py --evaluation cross_subject --model deep
 **Run within-session evaluation with TSLR on specific participants:**
 
 ```bash
-python main.py --evaluation within_session --model tslr --subjects laval_5 mcgill_3
+python main.py --evaluation within_session --model tslr --subjects xxxxx_5 xxxxxx_3
 ```
 
 ### ⚙️ Arguments
@@ -88,7 +88,7 @@ python main.py --evaluation within_session --model tslr --subjects laval_5 mcgil
 |------------------|-----------------------------------------------------------------------------|
 | `--evaluation`   | Evaluation type: `cross_subject` or `within_session`                        |
 | `--model`        | Model name: `csp`, `mdm`, `tslr`, `shallow`, `deep`, `eegnet`, `conformer`, `deformer`, `GGN` |
-| `--subjects`     | *(Optional)* List of participants to include (e.g., `laval_5 mcgill_3`)     |
+| `--subjects`     | *(Optional)* List of participants to include (e.g., `xxxxx_5 xxxxxx_3`)     |
 | `--data_path`    | Path to EEG dataset directory (default: `./data`)                           |
 | `--results_path` | Path to store output files (default: `./results`)                           |
 | `--verbose`      | Add this flag to enable detailed logs during execution                      |
@@ -107,12 +107,12 @@ Example:
 ```bash
 results/
 ├── deep/
-  └── laval_5/
-│   ├── laval_5_results.json
-│   ├── confusion_matrix_laval_5.png
-│   ├── training_curve_laval_5.png
-    └── laval_5_model.pth
-├── mcgill_3/
+  └── xxxxx_5/
+│   ├── xxxxx_5_results.json
+│   ├── confusion_matrix_xxxxx_5.png
+│   ├── training_curve_xxxxx_5.png
+    └── xxxxx_5_model.pth
+├── xxxxxx_3/
 │   └── ...
 ```
 
