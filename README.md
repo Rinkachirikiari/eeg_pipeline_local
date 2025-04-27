@@ -87,7 +87,7 @@ python main.py --evaluation within_session --model tslr --subjects xxxxx_5 xxxxx
 | Argument         | Description                                                                 |
 |------------------|-----------------------------------------------------------------------------|
 | `--evaluation`   | Evaluation type: `cross_subject` or `within_session`                        |
-| `--model`        | Model name: `csp`, `mdm`, `tslr`, `shallow`, `deep`, `eegnet`, `conformer`, `deformer`, `GGN` |
+| `--model`        | Model name: `csp`, `mdm`, `tslr`, `shallow`, `deep`, `eegnet`, `conformer`, `GGN` |
 | `--subjects`     | *(Optional)* List of participants to include (e.g., `xxxxx_5 xxxxxx_3`)     |
 | `--data_path`    | Path to EEG dataset directory (default: `./data`)                           |
 | `--results_path` | Path to store output files (default: `./results`)                           |
