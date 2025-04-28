@@ -52,7 +52,7 @@ The ANOVA for within-participant evaluation also indicated a significant effect 
 ## 5. Validation Loss Evolution: GGN vs Deep4Net
 
 <div align="center">
-  <img src="figures/Learning_Curves.png" alt="Validation Loss GGN vs Deep4Net" width="700"/>
+  <img src="figures/Learning Curves.png" alt="Validation Loss GGN vs Deep4Net" width="700"/>
 </div>
 
 **Interpretation:**  
