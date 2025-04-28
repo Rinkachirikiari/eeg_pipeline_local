@@ -49,3 +49,13 @@ The ANOVA for within-participant evaluation also indicated a significant effect 
 
 ---
 
+## 5. Validation Loss Evolution: GGN vs Deep4Net
+
+<div align="center">
+  <img src="figures/Learning_Curves.png" alt="Validation Loss GGN vs Deep4Net" width="700"/>
+</div>
+
+**Interpretation:**  
+The validation loss evolution curves on a succesful participant (98% acc) show that GGN achieves consistently lower validation loss compared to Deep4Net across epochs, suggesting better generalization and more stable learning. In contrast, Deep4Net quickly plateaus and shows signs of overfitting, as indicated by higher and stagnating validation loss values despite continued training.
+
+---
