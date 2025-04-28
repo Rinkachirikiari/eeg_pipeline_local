@@ -11,8 +11,7 @@ All figures are stored in the `figures/` folder.
 <div align="center">
   <img src="figures/boxplots_cross.png" alt="Cross-Participant Boxplots" width="600"/>
 </div>
-
-**Legend:**  
+ 
 The numbers on the x-axis correspond to the following models:  
 (1) CSP+SVM, (2) MDM, (3) TSLR, (4) ShallowFBCSPNet, (5) Deep4Net, (6) EEGNetv4, (7) EEGConformer, (8) GGN.
 
@@ -24,7 +23,6 @@ The numbers on the x-axis correspond to the following models:
   <img src="figures/boxplots_within.png" alt="Within-Participant Boxplots" width="600"/>
 </div>
 
-**Legend:**  
 The numbers on the x-axis correspond to the same model order as above.
 
 ---
