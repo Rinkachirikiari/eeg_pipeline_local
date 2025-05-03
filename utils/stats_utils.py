@@ -135,9 +135,9 @@ def plot_model_comparison_boxplot(results_path, model_names, save_path="./eeg_pi
 
 
 
-def boxplot_laval_mcgill_per_model(results_base_path="./eeg_pipeline_local/results/CROSS", save_path="./eeg_pipeline_local/results"):
+def boxplot_per_model(results_base_path="./eeg_pipeline_local/results/CROSS", save_path="./eeg_pipeline_local/results"):
     """
-    Génère un boxplot comparant les accuracies test des sujets Laval et McGill pour chaque modèle.
+    Génère un boxplot comparant les accuracies test des sujets institution_B et institution_A pour chaque modèle.
     
     Args:
         results_base_path (str): Chemin vers le dossier contenant les résultats par modèle.
@@ -157,8 +157,8 @@ def boxplot_laval_mcgill_per_model(results_base_path="./eeg_pipeline_local/resul
                         result_data = json.load(f)
                         acc = result_data.get("accuracy_test", result_data.get("test_accuracy", None))
                         if acc is not None:
-                            dataset = "Laval" if "laval" in subject_dir.lower() else (
-                                      "McGill" if "mcgill" in subject_dir.lower() else "Autre")
+                            dataset = "Institution_B" if "institution_B" in subject_dir.lower() else (
+                                      "Institution_A" if "institution_A" in subject_dir.lower() else "Autre")
                             data.append({"Dataset": dataset, "Accuracy": acc})
                 except Exception as e:
                     print(f"⚠️ Erreur dans {result_file}: {e}")
@@ -171,7 +171,7 @@ def boxplot_laval_mcgill_per_model(results_base_path="./eeg_pipeline_local/resul
 
     plt.figure(figsize=(6, 6))
     sns.boxplot(data=df, x="Dataset", y="Accuracy", palette="Set2")
-    plt.title("Test Accuracy – Laval vs McGill ")
+    plt.title("Test Accuracy – institution_B vs institution_A ")
     plt.grid(True)
     plt.tight_layout()
 

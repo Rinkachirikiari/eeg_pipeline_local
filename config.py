@@ -1,15 +1,15 @@
 
 # Chemins des datasets
-PATH_MCGILL = r"scratch/2021_embcp_mcgill"
-PATH_LAVAL = r"scratch/2024_eegpainmarkers_laval_v2"
+PATH_INSTITUTION_A = r"scratch/2021_embcp_institution_A"
+PATH_INSTITUTION_B = r"scratch/2024_eegpainmarkers_institution_B_v2"
 
 # Dictionnaires de tâches (définissent les événements)
-TASK_DICT_MCGILL = {"auditoryrate": [1, "audio"],
+TASK_DICT_INSTITUTION_A = {"auditoryrate": [1, "audio"],
          "auditory": [1, "audio"],
          "thermalrate": [2, "pain"],
-         "thermal": [2, "pain"],}
+         "thermal": [2, "pain"], }
 
-TASK_DICT_LAVAL = {
+TASK_DICT_INSTITUTION_B = {
          "audioactive": [1, "audio"],
          "audiopassive": [1, "audio"],
          "thermalactive": [2, "pain"],
