@@ -4,28 +4,53 @@ from sklearn.metrics import confusion_matrix
 import numpy as np
 
 
-def plot_training_curves_by_fold(results_path, model_name, session_name, k_fold, train_losses, valid_losses):
+def plot_training_curves_by_fold(results_path, model_name, session_name, k_fold, 
+                                 train_losses, valid_losses, 
+                                 train_accuracies=None, valid_accuracies=None):  # 🔥 NEW
+
     """
-    Saves loss curves for training and validation.
+    Saves loss and accuracy curves for training and validation.
 
     Args:
         results_path: Path to the directory where results will be saved.
         model_name: Name of the model used.
         session_name: Name of the session.
+        k_fold: Fold number.
         train_losses: List of training losses per epoch.
         valid_losses: List of validation losses per epoch.
+        train_accuracies: List of training accuracies per epoch. (optional) 🔥 NEW
+        valid_accuracies: List of validation accuracies per epoch. (optional) 🔥 NEW
     """
     # Create a folder for the model and session results
     session_folder = os.path.join(results_path, model_name, session_name)
     os.makedirs(session_folder, exist_ok=True)
 
+    # 📈 Plot Loss curves
     plt.figure()
     plt.plot(train_losses, label='Train Loss')
     plt.plot(valid_losses, label='Validation Loss')
-    plt.title(f'Loss Curves for {session_name}')
+    plt.title(f'Loss Curves for {session_name} - Fold {k_fold}')
+    plt.xlabel('Epoch')
+    plt.ylabel('Loss')
     plt.legend()
+    plt.grid(True)
     plt.savefig(os.path.join(session_folder, f"{session_name}_{k_fold}_loss_curves.png"))
     plt.close()
+
+    # 📈 Plot Accuracy curves if available 🔥 NEW
+    if train_accuracies is not None and valid_accuracies is not None:
+        plt.figure()
+        plt.plot(train_accuracies, label='Train Accuracy')
+        plt.plot(valid_accuracies, label='Validation Accuracy')
+        plt.title(f'Accuracy Curves for {session_name} - Fold {k_fold}')
+        plt.xlabel('Epoch')
+        plt.ylabel('Accuracy')
+        plt.legend()
+        plt.grid(True)
+        plt.savefig(os.path.join(session_folder, f"{session_name}_{k_fold}_accuracy_curves.png"))
+        plt.close()
+
+
 
 
 def plot_and_save_confusion_matrix(results_path, model_name, subject_name, y_true, y_pred):

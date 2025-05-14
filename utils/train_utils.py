@@ -3,6 +3,7 @@ import json
 import pytorch_lightning as pl
 import numpy as np
 import torch
+import sys 
 
 
 class EarlyStopping:
@@ -89,6 +90,7 @@ class LossLoggerCallback(pl.Callback):
         
     def _save_losses(self):
         """Sauvegarde les pertes actuelles dans un fichier JSON."""
+        os.makedirs(os.path.dirname(self.loss_file), exist_ok=True)
         with open(self.loss_file, "w") as f:
             json.dump({"train_losses": self.train_losses, "val_losses": self.val_losses}, f, indent=4)
 

@@ -1,5 +1,6 @@
 import torch
 from braindecode.models import ShallowFBCSPNet, Deep4Net, EEGNetv4, EEGConformer
+from models.GGN.ggn import GGN
 
 def create_braindecode_model(model_type, n_channels, n_classes, input_window_samples, device='cuda', **kwargs):
     """
@@ -47,6 +48,12 @@ def create_braindecode_model(model_type, n_channels, n_classes, input_window_sam
             n_classes=n_classes,
             input_window_samples=input_window_samples,
             **kwargs
+        )
+    elif model_type == 'ggn':
+        model = GGN(
+            in_channels=n_channels,
+            hidden_channels=128,
+            out_channels=n_classes,
         )
     else:
         raise ValueError(f"Invalid model type '{model_type}'")

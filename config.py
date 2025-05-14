@@ -19,26 +19,29 @@ TASK_DICT_LAVAL = {
 EVENTS = {"audio": 1, "pain": 2}
 
 # Hyperparamètres d'entraînement
-EPOCHS = 100
+EPOCHS = 300
 LEARNING_RATE = 0.0001
 BATCH_SIZE = 32
 DEVICE = 'cuda'
 TRAIN_SIZE = 0.7
 VALID_SIZE = 0.15
-CROSS_VALID_SIZE = 0.3
+CROSS_VALID_SIZE = 0.30
 TEST_SIZE = 0.15
 RANDOM_STATE = 42
 PATIENCE = 50
 LATENT_DIM = 128
 
+#ML Model Names
+ML_MODELS = ['svm', 'random_forest', 'csp', 'mdm', 'tslr', 'xgboost']
+
 # EEG data configuration
 N_CHANNELS = 64             # Number of EEG channels
 N_CLASSES = 2               # Number of output classes (e.g., binary classification)
 INPUT_WINDOW_SAMPLES = 1001  # Input window size in samples (e.g., 4 seconds at 250 Hz)
-RESAMPLING = 250 
+RESAMPLING = 250
 
 # Options de prétraitement
 EPOCHS_LENGTH = 4  # Longueur des fenêtres d'époques en secondes
 AVERAGE_REREF = True  # Appliquer la référence moyenne
 KEEP_EEG_ONLY = True  # Garder uniquement les canaux EEG
-NOTCH_FILTER = True  # Appliquer le filtre notch
+NOTCH_FILTER = True # Applique le notch filter

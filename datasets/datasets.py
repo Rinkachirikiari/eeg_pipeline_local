@@ -17,7 +17,7 @@ class PainMcGillDataset(BaseDataset):
         path,
         task_dict,
         events=None,
-        epochs_length=2,
+        epochs_length=4,
         notch_filter=False,
         average_reref=False,
         keep_eeg_only=True,
@@ -503,6 +503,7 @@ class CombinedDataset(BaseDataset):
             if self.average_reref:
                 raw.set_eeg_reference(ref_channels="average", verbose=False)
             if self.notch_filter:
+                raw.filter(l_freq=1., h_freq=100., fir_design='firwin', verbose=False)
                 raw.notch_filter(np.arange(60, 241, 60), verbose=False)
 
             raws[key] = raw
