@@ -4,6 +4,8 @@ import mne
 import numpy as np
 import os
 import json
+import torch.nn as nn
+import torch.nn.functional as F
 
 
 class EEGDataset(Dataset):
@@ -37,7 +39,7 @@ def adjust_sequence_length(data, target_len=1001):
 
 
 
-def save_results(results_path, model_name, subject_name, validation_accuracy_AE, test_accuracy_classifier, model_state_dict, epochs, learning_rate, batch_size):
+def save_results(results_path, model_name, subject_name, reconstruction_loss, test_accuracy_classifier, model_state_dict, epochs, learning_rate, batch_size):
     """
     Saves training results and the model for a subject.
 
@@ -45,7 +47,7 @@ def save_results(results_path, model_name, subject_name, validation_accuracy_AE,
         results_path: Path to the directory where results will be saved.
         model_name: Name of the SSL model used.
         subject_name: Name of the subject.
-        validation_accuracy_AE: Validation accuracy of the AutoEncoder.
+        reconstruction_loss: Average loss on validation set to assess reconstruction capability.
         test_accuracy_classifier: Test accuracy of the classifier.
         model_state_dict: Model's state dictionary to be saved.
         epochs: Number of training epochs.
@@ -66,7 +68,7 @@ def save_results(results_path, model_name, subject_name, validation_accuracy_AE,
         "epochs": epochs,
         "learning_rate": learning_rate,
         "batch_size": batch_size,
-        "validation_accuracy_AE": validation_accuracy_AE,
+        "reconstruction_loss": reconstruction_loss,
         "test_accuracy_classifier": test_accuracy_classifier
     }
     
@@ -74,3 +76,59 @@ def save_results(results_path, model_name, subject_name, validation_accuracy_AE,
         json.dump(results, f, indent=4)
 
     print(f"✅ Results saved for {subject_name} in {subject_folder}")
+    
+
+import matplotlib.pyplot as plt
+
+def plot_and_save_loss_curves(train_losses, val_losses, subject_name, fold, save_dir):
+    """
+    Plots and saves the training and validation loss curves for a given subject and fold.
+
+    Args:
+        train_losses (list of float): Training loss values per epoch.
+        val_losses (list of float): Validation loss values per epoch.
+        subject_name (str): Name of the subject.
+        fold (int): Fold number (1-based index).
+        save_dir (str): Directory where the plot will be saved.
+    """
+    os.makedirs(save_dir, exist_ok=True)
+
+    plt.figure()
+    plt.plot(train_losses, label="Train Loss")
+    plt.plot(val_losses, label="Reconstruction Loss")
+    plt.xlabel("Epoch")
+    plt.ylabel("Loss")
+    plt.title(f"Loss Curves - {subject_name} Fold {fold}")
+    plt.legend()
+    plt.grid(True)
+
+    save_path = os.path.join(save_dir, f"{subject_name}_fold{fold}_loss_curves.png")
+    plt.savefig(save_path)
+    plt.close()
+
+
+def masked_ae_cosine_loss(x_pred, x_true):
+    """
+        Cosine similarity loss entre x_pred et x_true. 
+        Tronque x_pred si nécessaire pour correspondre à x_true.
+    """
+    if x_pred.shape[-1] > x_true.shape[-1]:
+            x_pred = x_pred[..., :x_true.shape[-1]]
+    elif x_pred.shape[-1] < x_true.shape[-1]:
+            x_true = x_true[..., :x_pred.shape[-1]]
+            
+    return 1 - F.cosine_similarity(x_pred, x_true, dim=-1).mean()
+
+def select_loss_from_model_name(model_name):
+    """
+    Retourne la fonction de perte appropriée selon le nom du modèle.
+    """
+    model_name = model_name.lower()
+    print(model_name)
+    if "autoencoder" in model_name:
+        return nn.L1Loss()
+    elif "masked" in model_name:
+        return masked_ae_cosine_loss
+        
+    else:
+        raise ValueError(f"Aucune fonction de perte définie pour le modèle : {model_name}")
