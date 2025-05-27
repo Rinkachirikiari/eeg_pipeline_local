@@ -7,6 +7,14 @@ import json
 import torch.nn as nn
 import torch.nn.functional as F
 
+from eeg_ssl.ssl_models.autoencoders import EEGAutoEncoder
+from eeg_ssl.ssl_models.masked_autoencoders import MaskedAutoEncoderTransformer
+
+from sklearn.svm import SVC
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
+
+
 
 class EEGDataset(Dataset):
     def __init__(self, data_paths):
@@ -132,3 +140,21 @@ def select_loss_from_model_name(model_name):
         
     else:
         raise ValueError(f"Aucune fonction de perte définie pour le modèle : {model_name}")
+    
+def get_ssl_classifier(name):
+    if name.lower() == 'svm':
+        return SVC
+    elif name.lower() in ['logreg', 'logistic', 'logisticregression']:
+        return LogisticRegression
+    elif name.lower() in ['RFC', 'RandomForestClassifier']:
+        return RandomForestClassifier
+    else:
+        raise ValueError(f"Unsupported classifier type: {name}")
+
+def get_ssl_model(name):
+    if name.lower() == 'autoencoder':
+        return EEGAutoEncoder
+    elif name.lower() == 'masked':
+        return MaskedAutoEncoderTransformer
+    else:
+        raise ValueError(f"Unsupported SSL model name: {name}")

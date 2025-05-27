@@ -11,6 +11,7 @@ from sklearn.metrics import accuracy_score
 from utils.data_utils import load_subject_data, fit_scaler_and_transform_train, transform_set, prepare_dataloader
 from utils.plot_utils import plot_and_save_confusion_matrix
 from eeg_ssl.ssl_utils import save_results, select_loss_from_model_name, plot_and_save_loss_curves
+from utils.train_utils import EarlyStopping
 import config
 
 class CrossSubjectSSL:
@@ -103,6 +104,8 @@ class CrossSubjectSSL:
             # Initialisation du modèle
             model = self.ssl_model(input_channels=64, seq_len=seq_len, latent_dim=config.LATENT_DIM).to(self.device)
             optimizer = optim.Adam(model.parameters(), lr=self.learning_rate)
+            early_stopper = EarlyStopping(patience=config.PATIENCE, min_delta=0.001)
+
 
             train_losses_by_epoch = []
             val_losses_by_epoch = []
@@ -142,6 +145,9 @@ class CrossSubjectSSL:
                 val_losses_by_epoch.append(avg_val_loss)
 
                 print(f"🔹 Epoch {epoch+1:02}/{self.epochs} | Train Loss: {avg_train_loss:.4f} | Val Loss: {avg_val_loss:.4f}")
+                if early_stopper(avg_val_loss):
+                    print(f"⏹️ Early stopping triggered at epoch {epoch+1}")
+                    break
 
             # Plot des pertes
             plot_and_save_loss_curves(

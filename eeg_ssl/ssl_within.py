@@ -11,6 +11,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score
 from utils.data_utils import load_subject_data, fit_scaler_and_transform_train, transform_set
 from utils.plot_utils import plot_training_curves_by_fold, plot_and_save_confusion_matrix
+from utils.train_utils import EarlyStopping
 from eeg_ssl.ssl_utils import save_results, select_loss_from_model_name
 import config
 
@@ -93,7 +94,6 @@ class WithinSessionSSL:
                 if len(X.shape) == 3:
                     seq_len = X.shape[-1]  # Longueur temporelle réelle
 
-                # 🔹 Séparer en `train/valid/test` (70% / 15% / 15%)
                 X_main, X_test, _, y_test = train_test_split(X, y, test_size=0.15, stratify=y.numpy(), random_state=42)
                 
                 fold_data = []
@@ -112,6 +112,7 @@ class WithinSessionSSL:
 
                     model = self.ssl_model(input_channels=64, seq_len=seq_len, latent_dim=config.LATENT_DIM).to(self.device)
                     optimizer = optim.Adam(model.parameters(), lr=self.learning_rate)
+                    early_stopper = EarlyStopping(patience=config.PATIENCE, min_delta=0.001)
                     
                     train_losses_by_epoch = []
                     val_losses_by_epoch = []
@@ -160,8 +161,11 @@ class WithinSessionSSL:
                         })
                         val_losses_by_epoch.append(avg_val_loss)
 
-                         # 📊 Log à chaque epoch
                         print(f"🔹 Epoch {epoch+1:02}/{self.epochs} | Train Loss: {avg_epoch_train_loss:.6f} | Val Loss: {avg_val_loss:.6f}")
+                        
+                        if early_stopper(avg_val_loss):
+                            print(f"⏹️ Early stopping triggered at epoch {epoch+1}")
+                            break
                         
                     plot_training_curves_by_fold(
                         results_path="./results",
