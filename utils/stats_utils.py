@@ -6,7 +6,9 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import pandas as pd
 import random
-import torch
+import torch 
+from scipy.stats import f_oneway
+from statsmodels.stats.multicomp import pairwise_tukeyhsd
 
 
 def set_global_seed(seed=config.RANDOM_STATE):
@@ -69,8 +71,7 @@ def scan_all_models(results_path):
 
 def plot_model_comparison_boxplot(results_path, model_names, save_path="./eeg_pipeline_local/results/boxplot_model_comparison.png"):
     """
-    Generates a boxplot of test accuracies for multiple models,
-
+    Generates a boxplot of test accuracies for multiple models.
     Args:
         results_path (str): Path to the directory containing model results.
         model_names (list): List of model names to compare.
@@ -106,25 +107,29 @@ def plot_model_comparison_boxplot(results_path, model_names, save_path="./eeg_pi
     df = pd.DataFrame(all_data)
 
     # 🔢 Mapping model names to numbered labels like (1), (2), ...
-    unique_models = model_names  # keep original order
+    unique_models = model_names  # Keep original order
     model_to_number = {model: f"({i+1})" for i, model in enumerate(unique_models)}
     df['ModelNum'] = df['Model'].map(model_to_number)
 
-    # 🧭 Forcing order on X-axis
+    # 🧭 Force order on X-axis
     df['ModelNum'] = pd.Categorical(df['ModelNum'], categories=[f"({i+1})" for i in range(len(unique_models))], ordered=True)
 
     # 🎨 Plot
-    plt.figure(figsize=(10, 6))
+    plt.figure(figsize=(12, 7))
     sns.set_style("whitegrid")
 
-    # 🩶 Soft grayscale for boxplots
-    sns.boxplot(data=df, x="ModelNum", y="Accuracy", color="whitesmoke", showfliers=False, linewidth=1.2)
+    # 🩶 Boxplots in grayscale
+    sns.boxplot(data=df, x="ModelNum", y="Accuracy", color="whitesmoke", showfliers=False, linewidth=1.5)
 
     # 🎯 Soft blue points
-    sns.stripplot(data=df, x="ModelNum", y="Accuracy", color="#7CAFC4", jitter=True, alpha=0.6, size=4)
+    sns.stripplot(data=df, x="ModelNum", y="Accuracy", color="#7CAFC4", jitter=True, alpha=0.7, size=5)
+
+    # ➡️ Add dotted line at 50%
+    plt.axhline(0.5, color="#555555", linestyle=(0, (6, 8)), linewidth=1.5, label="Chance level (50%)")
 
     plt.xlabel("")
-    plt.ylabel("Test Accuracy", fontsize=12)
+    plt.ylabel("", fontsize=13)
+    plt.title("", fontsize=15)
     plt.grid(True, linestyle='--', alpha=0.4)
     plt.tight_layout()
     plt.savefig(save_path, dpi=300)
@@ -180,3 +185,69 @@ def boxplot_per_model(results_base_path="./eeg_pipeline_local/results/CROSS", sa
     plt.savefig(save_path, dpi=300)
     print(f"📦 Figure sauvegardée à : {save_path}")
     plt.close()
+
+
+  
+
+def perform_anova_on_models(results_path):
+    """
+    Parcourt tous les modèles dans results_path, récupère les accuracy par sujet
+    et effectue une ANOVA (modèle à X niveaux).
+    
+    Args:
+        results_path (str): Chemin contenant les sous-dossiers de chaque modèle.
+    
+    Returns:
+        pd.DataFrame: DataFrame contenant les accuracies et les modèles associés.
+    """
+    model_results = {}
+
+    for model_name in os.listdir(results_path):
+        model_path = os.path.join(results_path, model_name)
+        if not os.path.isdir(model_path):
+            continue
+
+        accuracies = []
+        for subj_dir in os.listdir(model_path):
+            result_file = os.path.join(model_path, subj_dir, f"{subj_dir}_results.json")
+            if os.path.exists(result_file):
+                try:
+                    with open(result_file, "r") as f:
+                        data = json.load(f)
+                        if "accuracy_test" in data:
+                            accuracies.append(data["accuracy_test"])
+                        elif "test_accuracy" in data:
+                            accuracies.append(data["test_accuracy"])
+                except Exception as e:
+                    print(f"⚠️ Erreur dans {result_file}: {e}")
+
+        if accuracies:
+            model_results[model_name] = accuracies
+
+    # Vérifie que les tailles sont cohérentes
+    lengths = [len(v) for v in model_results.values()]
+    if len(set(lengths)) > 1:
+        print("⚠️ Tous les modèles n'ont pas le même nombre de sujets. Troncature à la taille minimale.")
+        min_len = min(lengths)
+        model_results = {k: v[:min_len] for k, v in model_results.items()}
+
+    # ANOVA
+    f_val, p_val = f_oneway(*model_results.values())
+    print(f"\n📊 ANOVA (modèle à {len(model_results)} niveaux) : F = {f_val:.3f}, p = {p_val:.5f}")
+
+    # Regroupe toutes les données pour Tukey HSD
+    all_accuracies = []
+    model_names = []
+    for model, accs in model_results.items():
+        all_accuracies.extend(accs)
+        model_names.extend([model] * len(accs))
+
+    df = pd.DataFrame({"accuracy": all_accuracies, "model": model_names})
+
+    # Post-hoc Tukey HSD si p < 0.05
+    if p_val < 0.05:
+        print("\n🔬 Post-hoc Tukey HSD test :")
+        tukey = pairwise_tukeyhsd(endog=df["accuracy"], groups=df["model"], alpha=0.05)
+        print(tukey.summary())
+
+    return df
