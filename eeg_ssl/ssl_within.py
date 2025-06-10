@@ -1,6 +1,7 @@
 import os
 import torch
 import numpy as np
+import sys
 from tqdm import tqdm
 from torch.utils.data import DataLoader, TensorDataset
 import torch.optim as optim
@@ -59,6 +60,7 @@ class WithinSessionSSL:
         if self.loss_fn is None:
             self.loss_fn = select_loss_from_model_name(self.model_name)
             print(f"📚 Using loss function: {getattr(self.loss_fn, '__name__', self.loss_fn.__class__.__name__)}")
+            sys.stdout.flush()
 
 
 
@@ -77,7 +79,7 @@ class WithinSessionSSL:
 
         all_results = {
             "subjects": {}, 
-            "avg_reconstruction_loss": 0.0, 
+            "reconstruction_loss": 0.0, 
             "test_accuracy": 0.0
         }
         all_val_losses, all_test_accuracies = [], []
@@ -87,6 +89,7 @@ class WithinSessionSSL:
                 session_folder = os.path.join(self.data_path, subject_name)
                 if not os.path.exists(session_folder):
                     print(f"The folder {session_folder} does not exist. Skipped.")
+                    sys.stdout.flush()
                     continue
 
                 # 🔹 Charger les données EEG du sujet (`session_0` + `session_1`)
@@ -103,6 +106,7 @@ class WithinSessionSSL:
                 
                 for fold, (train_idx, valid_idx) in enumerate(kf.split(X_main)):
                     print(f"\n📁 Sujet: {subject_name} | Fold {fold+1}/{self.n_splits}")
+                    sys.stdout.flush()
                     X_train, X_valid = X_main[train_idx], X_main[valid_idx]
 
                     X_train, scaler, shape_info = fit_scaler_and_transform_train(X_train, is_ml_model=False)
@@ -164,13 +168,15 @@ class WithinSessionSSL:
                         val_losses_by_epoch.append(avg_val_loss)
 
                         print(f"🔹 Epoch {epoch+1:02}/{self.epochs} | Train Loss: {avg_epoch_train_loss:.6f} | Val Loss: {avg_val_loss:.6f}")
+                        sys.stdout.flush()
                         
                         if early_stopper(avg_val_loss):
                             print(f"⏹️ Early stopping triggered at epoch {epoch+1}")
+                            sys.stdout.flush()
                             break
                         
                     plot_training_curves_by_fold(
-                        results_path="./results",
+                        results_path="./eeg_pipeline_local/results",
                         model_name=self.model_name,
                         session_name=subject_name,
                         train_losses=train_losses_by_epoch,
@@ -180,6 +186,7 @@ class WithinSessionSSL:
                     
                 best_fold = min(fold_data, key=lambda d: d["val_loss"])
                 print(f"🏆 Best fold selected (Val Loss = {best_fold['val_loss']:.6f})")
+                sys.stdout.flush()
                 best_model = best_fold["model"]
                     
                 # Embeddings + classification sur test
@@ -252,9 +259,9 @@ class WithinSessionSSL:
                 all_test_accuracies.append(test_acc)
                 
                 all_results["subjects"][subject_name] = {
-                        "avg_reconstruction_loss": best_fold["val_loss"],
-                        "test_accuracy": test_acc
-                    }
+                    "reconstruction_loss": best_fold["val_loss"],
+                    "test_accuracy": test_acc
+                }
                 
                 save_results(
                     results_path=self.results_path,
@@ -270,11 +277,12 @@ class WithinSessionSSL:
 
                 pbar.update(1)
 
-        all_results["avg_reconstruction_loss"] = np.mean(all_val_losses)
+        all_results["reconstruction_loss"] = np.mean(all_val_losses)
         all_results["test_accuracy"] = np.mean(all_test_accuracies)
 
-        print(f"\n🔥 Average Reconstruction Loss : {all_results['avg_reconstruction_loss']:.6f}")
+        print(f"\n🔥 Average Reconstruction Loss : {all_results['reconstruction_loss']:.6f}")
         print(f"🎯 Average Test Accuracy (Classifier): {all_results['test_accuracy']:.6f}")
+        sys.stdout.flush()
 
         return all_results
 

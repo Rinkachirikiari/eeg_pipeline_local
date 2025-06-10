@@ -192,7 +192,7 @@ class CrossSubjectSSL:
             print(f"\n✅ {test_subject} | Final Test Accuracy: {test_acc:.6f} | Final Val Loss: {avg_val_loss:.6f}")
 
             all_results[test_subject] = {
-                "test_accuracy_classifier": test_acc,
+                "test_accuracy": test_acc,
                 "reconstruction_loss": avg_val_loss
             }
             accuracies.append(test_acc)
