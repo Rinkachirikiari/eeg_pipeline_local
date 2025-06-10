@@ -32,7 +32,7 @@ def main():
     parser.add_argument('--model', type=str, required=True, choices=['shallow', 'deep', 'eegnet', 'conformer', 'deformer', 'GGN', 'autoencoder', 'masked'] + config.ML_MODELS,
                         help="Model type: 'shallow', 'deep', 'eegnet', 'conformer', 'deformer', or a machine learning model.")
     parser.add_argument('--classifier', type=str, default='none',
-                        choices =['svm', 'logreg', 'RFC'],
+                        choices =['svm', 'logreg', 'RFC', 'MLP'],
                         help="Classifier to use after SSL embedding like svm, logreg.. (optional).")
     parser.add_argument('--subjects', nargs='+', required=False, default=None,
                         help="List of subject names to include in the evaluation (optional).")
@@ -120,8 +120,9 @@ def main():
 
     # Affichage des résultats
     print("\nEvaluation Results:")
-    for subject, result in results.items():
-        print(f"Subject: {subject}, Test Accuracy: {result['test_accuracy']:.2f}")
+    for subject, result in results["subjects"].items():
+        print(f"Subject: {subject} - Test Accuracy: {result['test_accuracy']:.6f}")
+    
 
 
 

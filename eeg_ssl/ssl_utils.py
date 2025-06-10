@@ -14,7 +14,8 @@ from eeg_ssl.ssl_models.masked_autoencoders import MaskedAutoEncoderTransformer
 from sklearn.svm import SVC
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.neural_network import MLPClassifier
+from eeg_ssl.ssl_classifiers.MLP import MLPClassifier
+
 
 
 
@@ -150,17 +151,8 @@ def get_ssl_classifier(name):
         return LogisticRegression
     elif name.lower() in ['RFC', 'RandomForestClassifier']:
         return RandomForestClassifier
-    elif name == 'mlp':
-        def build_mlp():
-            return MLPClassifier(
-                hidden_layer_sizes=(30, 30),
-                activation='relu',
-                solver='adam',
-                learning_rate_init=0.0005,
-                max_iter=200,
-                random_state=config.RANDOM_STATE
-            )
-        return build_mlp
+    elif name.lower() == 'mlp':
+        return MLPClassifier
     else:
         raise ValueError(f"Unsupported classifier type: {name}")
 

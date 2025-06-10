@@ -13,6 +13,7 @@ from utils.data_utils import load_subject_data, fit_scaler_and_transform_train, 
 from utils.plot_utils import plot_training_curves_by_fold, plot_and_save_confusion_matrix
 from utils.train_utils import EarlyStopping
 from eeg_ssl.ssl_utils import save_results, select_loss_from_model_name
+from eeg_ssl.ssl_classifiers.MLP import MLPClassifier
 import config
 
 class WithinSessionSSL:
@@ -40,6 +41,7 @@ class WithinSessionSSL:
         self.results_path = results_path  
         self.ssl_model = ssl_model
         self.classifier = classifier
+        
         self.loss_fn = loss_fn
         self.n_splits = n_splits
         self.model_name = model_name
@@ -76,7 +78,7 @@ class WithinSessionSSL:
         all_results = {
             "subjects": {}, 
             "avg_reconstruction_loss": 0.0, 
-            "avg_test_accuracy_classifier": 0.0
+            "test_accuracy": 0.0
         }
         all_val_losses, all_test_accuracies = [], []
 
@@ -183,13 +185,60 @@ class WithinSessionSSL:
                 # Embeddings + classification sur test
                 with torch.no_grad():
                     embeddings = best_model.extract_features(X_test_scaled.to(self.device)).cpu().numpy()
-                if isinstance(self.classifier(), SVC) and embeddings.ndim > 2:
-                    embeddings = embeddings.reshape(embeddings.shape[0], -1)
+                
+                print(self.classifier.__name__)
+                if self.classifier.__name__ == "MLPClassifier":
+                    
+                    # Split embeddings for supervised training
+                    X_train_embed, X_val_embed, y_train_embed, y_val_embed = train_test_split(
+                        embeddings, y_test.numpy(), test_size=0.2, random_state=42, stratify=y_test.numpy()
+                    )
 
-                clf = self.classifier()
-                clf.fit(embeddings, y_test.numpy())
-                test_preds = clf.predict(embeddings)
-                test_acc = accuracy_score(y_test.numpy(), clf.predict(embeddings))
+                    device = self.device
+                    model_clf = self.classifier(input_dim=X_train_embed.shape[1], num_classes=2).to(device)
+
+                    criterion = nn.CrossEntropyLoss()
+                    optimizer = torch.optim.Adam(model_clf.parameters(), lr=0.0005)
+                    num_epochs = 100
+
+                    X_train_tensor = torch.tensor(X_train_embed, dtype=torch.float32).to(device)
+                    y_train_tensor = torch.tensor(y_train_embed, dtype=torch.long).to(device)
+                    X_val_tensor   = torch.tensor(X_val_embed, dtype=torch.float32).to(device)
+                    y_val_tensor   = torch.tensor(y_val_embed, dtype=torch.long).to(device)
+
+                    for epoch in range(num_epochs):
+                        model_clf.train()
+                        optimizer.zero_grad()
+                        outputs = model_clf(X_train_tensor)
+                        loss = criterion(outputs, y_train_tensor)
+                        loss.backward()
+                        optimizer.step()
+
+                        if epoch % 10 == 0 or epoch == num_epochs - 1:
+                            model_clf.eval()
+                            with torch.no_grad():
+                                val_outputs = model_clf(X_val_tensor)
+                                val_loss = criterion(val_outputs, y_val_tensor).item()
+                            print(f"🧠 Epoch {epoch} - Train Loss: {loss.item():.4f} | Val Loss: {val_loss:.4f}")
+
+                    # 🔍 Final evaluation on full test embeddings
+                    model_clf.eval()
+                    X_test_tensor = torch.tensor(embeddings, dtype=torch.float32).to(device)
+                    with torch.no_grad():
+                        logits = model_clf(X_test_tensor)
+                        test_preds = torch.argmax(logits, dim=1).cpu().numpy()
+                        test_acc = accuracy_score(y_test.numpy(), test_preds)
+
+                else:
+                    # 🔁 Standard sklearn classifier
+                    if isinstance(self.classifier(), SVC) and embeddings.ndim > 2:
+                        embeddings = embeddings.reshape(embeddings.shape[0], -1)
+
+                    clf = self.classifier()
+                    clf.fit(embeddings, y_test.numpy())
+                    test_preds = clf.predict(embeddings)
+                    test_acc = accuracy_score(y_test.numpy(), test_preds)
+
                     
                 plot_and_save_confusion_matrix(
                         results_path=self.results_path,
@@ -203,9 +252,9 @@ class WithinSessionSSL:
                 all_test_accuracies.append(test_acc)
                 
                 all_results["subjects"][subject_name] = {
-                    "avg_reconstruction_loss": best_fold["val_loss"],
-                    "avg_test_accuracy_classifier": test_acc
-                }
+                        "avg_reconstruction_loss": best_fold["val_loss"],
+                        "test_accuracy": test_acc
+                    }
                 
                 save_results(
                     results_path=self.results_path,
@@ -222,12 +271,14 @@ class WithinSessionSSL:
                 pbar.update(1)
 
         all_results["avg_reconstruction_loss"] = np.mean(all_val_losses)
-        all_results["avg_test_accuracy_classifier"] = np.mean(all_test_accuracies)
+        all_results["test_accuracy"] = np.mean(all_test_accuracies)
 
         print(f"\n🔥 Average Reconstruction Loss : {all_results['avg_reconstruction_loss']:.6f}")
-        print(f"🎯 Average Test Accuracy (Classifier): {all_results['avg_test_accuracy_classifier']:.6f}")
+        print(f"🎯 Average Test Accuracy (Classifier): {all_results['test_accuracy']:.6f}")
 
         return all_results
+
+    
 
     def _get_available_subjects(self):
         """
