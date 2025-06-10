@@ -152,9 +152,9 @@ def get_ssl_classifier(name):
         raise ValueError(f"Unsupported classifier type: {name}")
 
 def get_ssl_model(name):
-    if name.lower() == 'autoencoder':
+    if "autoencoder" in name:
         return EEGAutoEncoder
-    elif name.lower() == 'masked':
+    elif "masked" in name:
         return MaskedAutoEncoderTransformer
     else:
         raise ValueError(f"Unsupported SSL model name: {name}")
