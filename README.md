@@ -146,6 +146,15 @@ python main.py \
 
 📄 For additional analyses and results, see the [Appendix](appendix.md)
 
+## 📁 EEG Dataset: Pain Perception
+
+This dataset is hosted on Hugging Face Datasets and contains EEG recordings in BIDS format (zipped file, ~13 GB).
+
+🔗 [Browse the dataset on Hugging Face](https://huggingface.co/datasets/MaRez10/EEG_Pain_Perception)
+
+📥 [Download the ZIP directly](https://huggingface.co/datasets/MaRez10/EEG_Pain_Perception/resolve/main/BIDS_dataset.zip)
+
+
 ## References
  1. Apicella A, & al., "Machine Learning Strategies to Improve Generalization in EEG-based Emotion Assessment: a Systematic Review" 2024
  2. Schirrmeister R. T., et al., "Deep learning with convolutional neural networks for EEG decoding and visualization" 2017
