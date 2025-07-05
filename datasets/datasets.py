@@ -5,8 +5,8 @@ import numpy as np
 
 
 # Create a dataset class
-class PainInstitutionADataset(BaseDataset):
-    """Load data from the pain institution_A dataset"""
+class PainMcGillDataset(BaseDataset):
+    """Load data from the pain McGill dataset"""
 
     def __init__(
         self,
@@ -42,7 +42,7 @@ class PainInstitutionADataset(BaseDataset):
             subjects=subject_list,
             sessions_per_subject=2,  # 2 sessions per subject
             events=events,
-            code="PainInstitutionADataset",
+            code="PainMcGill",
             interval=(0, epochs_length),
             paradigm="rest",
         )
@@ -180,8 +180,8 @@ class PainInstitutionADataset(BaseDataset):
 
 
 # Create a dataset class
-class PainInstitutionBDataset(BaseDataset):
-    """Load data from the pain institution B dataset"""
+class PainLavalDataset(BaseDataset):
+    """Load data from the pain Laval dataset"""
 
     def __init__(
         self,
@@ -222,7 +222,7 @@ class PainInstitutionBDataset(BaseDataset):
             subjects=subject_list,
             sessions_per_subject=2,
             events=events,
-            code="PainInstitutionBDataset",
+            code="PainLavalDataset",
             interval=(0, epochs_length),
             paradigm="rest",
         )
@@ -360,45 +360,45 @@ class PainInstitutionBDataset(BaseDataset):
 
 
 class CombinedDataset(BaseDataset):
-    """Load and combine data from the Pain institutionA and Pain institutionB datasets"""
+    """Load and combine data from the Pain McGill and Pain Laval datasets"""
 
     def __init__(
         self,
-        path_institution_A,
-        path_institution_B,
-        task_dict_institution_A,
-        task_dict_institution_B,
+        path_McGill,
+        path_Laval,
+        task_dict_McGill,
+        task_dict_Laval,
         events=None,
         epochs_length=4,
         notch_filter=False,
         average_reref=False,
         keep_eeg_only=True,
-        subject_list_institution_A=None,
-        subject_list_institution_B=None,
+        subject_list_McGill=None,
+        subject_list_Laval=None,
     ):
         """
         Args:
-            path_institution_A (str): Path to the institution_A dataset
-            path_institution_B (str): Path to the institution_A dataset
-            task_dict_institution_A (dict): Dictionary of tasks for institution_A dataset
-            task_dict_institution_B (dict): Dictionary of tasks for institution_A dataset
+            path_McGill (str): Path to the McGill dataset
+            path_Laval (str): Path to the Laval dataset
+            task_dict_McGill (dict): Dictionary of tasks for McGill dataset
+            task_dict_Laval (dict): Dictionary of tasks for Laval dataset
             events (dict, optional): Dictionary for the event descriptions.
             epochs_length (int, optional): Length of fixed epochs. Defaults to 2.
             notch_filter (bool, optional): Apply notch filter to remove line noise.
             average_reref (bool, optional): Apply average rereference.
             keep_eeg_only (bool, optional): Keep only EEG channels.
-            subject_list_institution_A (list, optional): List of subjects in institution A dataset.
-            subject_list_institution_B (list, optional): List of subjects in institution B dataset.
+            subject_list_McGill (list, optional): List of subjects in McGill dataset.
+            subject_list_Laval (list, optional): List of subjects in Laval dataset.
         """
         
         # Initialise les listes de sujets avec des préfixes uniques
-        if subject_list_institution_A is None:
-            subject_list_institution_A = [f"institution_A_{s}" for s in range(3, 48) if s not in [10, 35]]
+        if subject_list_McGill is None:
+            subject_list_McGill = [f"McGill_{s}" for s in range(3, 48) if s not in [10, 35]]
         
-        if subject_list_institution_B is None:
-            subject_list_institution_B = [f"institution_B_{s}" for s in range(2, 74 + 1) if s not in [18, 20, 29, 36, 49, 54, 63, 71]]
+        if subject_list_Laval is None:
+            subject_list_Laval = [f"Laval_{s}" for s in range(2, 74 + 1) if s not in [18, 20, 29, 36, 49, 54, 63, 71]]
         
-        self.subject_mapping = {i: subj for i, subj in enumerate(subject_list_institution_A + subject_list_institution_B)}
+        self.subject_mapping = {i: subj for i, subj in enumerate(subject_list_McGill + subject_list_Laval)}
 
         super().__init__(
             subjects=list(self.subject_mapping.keys()),
@@ -410,10 +410,10 @@ class CombinedDataset(BaseDataset):
         )
         
         # Attributs de chemin et configuration
-        self.path_institution_A = path_institution_A
-        self.path_institution_B = path_institution_B
-        self.task_dict_institution_A = task_dict_institution_A
-        self.task_dict_institution_B = task_dict_institution_B
+        self.path_McGill = path_McGill
+        self.path_Laval = path_Laval
+        self.task_dict_McGill = task_dict_McGill
+        self.task_dict_Laval = task_dict_Laval
         self.events = events
         self.sfreq = 500 
         self.n_channels = 64
@@ -421,29 +421,29 @@ class CombinedDataset(BaseDataset):
         self.average_reref = average_reref
         self.notch_filter = notch_filter
         self.keep_eeg_only = keep_eeg_only
-        self.subject_list_institution_A = subject_list_institution_A
-        self.subject_list_institution_B = subject_list_institution_B
+        self.subject_list_McGill = subject_list_McGill
+        self.subject_list_Laval = subject_list_Laval
         self.epochs_length = epochs_length
 
     def _get_single_subject_data(self, subject):
-        """Return the data for a single subject from either institution_A or institution_B dataset."""
+        """Return the data for a single subject from either McGill or Laval dataset."""
 
         subject_id_prefixed = self.subject_mapping[subject]
 
-        # Vérifie si le sujet est dans institution_A ou institution_B en utilisant le préfixe
-        if subject_id_prefixed.startswith("institution_A_"):
-            dataset_name = "0_institution_A"
-            dataset_path = self.path_institution_A
-            task_dict = self.task_dict_institution_A
-            subject_num = subject_id_prefixed.replace("institution_A_", "")
+        # Vérifie si le sujet est dans McGill ou Laval en utilisant le préfixe
+        if subject_id_prefixed.startswith("McGill_"):
+            dataset_name = "0_McGill"
+            dataset_path = self.path_McGill
+            task_dict = self.task_dict_McGill
+            subject_num = subject_id_prefixed.replace("McGill_", "")
 
-        elif subject_id_prefixed.startswith("institution_B_"):
-            dataset_name = "1_institution_B"
-            dataset_path = self.path_institution_B
-            task_dict = self.task_dict_institution_B
-            subject_num = subject_id_prefixed.replace("institution_B_", "")
+        elif subject_id_prefixed.startswith("Laval_"):
+            dataset_name = "1_Laval"
+            dataset_path = self.path_Laval
+            task_dict = self.task_dict_Laval
+            subject_num = subject_id_prefixed.replace("Laval_", "")
         else:
-            raise ValueError("Subject not found in either institution A or institution B dataset lists")
+            raise ValueError("Subject not found in either McGill or Laval dataset lists")
 
         subject_id = f"{dataset_name}sub{subject_num.zfill(3)}"
         print(f"Loading data for {subject_id}")
