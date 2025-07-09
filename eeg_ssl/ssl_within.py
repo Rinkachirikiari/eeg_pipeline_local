@@ -87,6 +87,13 @@ class WithinSessionSSL:
         with tqdm(total=len(subject_names), desc="Processing Subjects", unit="subject") as pbar:
             for subject_name in subject_names:
                 session_folder = os.path.join(self.data_path, subject_name)
+
+                result_file = os.path.join(self.results_path, self.model_name, subject_name,
+                                       f"{subject_name}_results.json")
+                if os.path.exists(result_file):
+                    print(f"✅ Résultats déjà existants pour {subject_name}, passage au suivant.")
+                    continue
+
                 if not os.path.exists(session_folder):
                     print(f"The folder {session_folder} does not exist. Skipped.")
                     sys.stdout.flush()

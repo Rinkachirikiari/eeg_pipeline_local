@@ -149,7 +149,7 @@ def get_ssl_classifier(name):
         return SVC
     elif name.lower() in ['logreg', 'logistic', 'logisticregression']:
         return LogisticRegression
-    elif name.lower() in ['RFC', 'RandomForestClassifier']:
+    elif name.lower() in ['rfc', 'randomforestclassifier']:
         return RandomForestClassifier
     elif name.lower() == 'mlp':
         return MLPClassifier
