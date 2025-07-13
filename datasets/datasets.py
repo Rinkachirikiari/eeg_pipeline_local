@@ -111,7 +111,7 @@ class PainMcGillDataset(BaseDataset):
             if len(raws[key]) > 1:
                 raws[key] = mne.concatenate_raws(raws[key]).load_data()
             elif len(raws[key]) == 1:
-                raws[key] = raws[key][0].load_data(prelaod=True)
+                raws[key] = raws[key][0].load_data(preload=True)
         
           
         # Appliquer les transformations à chaque objet Raw dans raws[1] et raws[2]
@@ -290,7 +290,7 @@ class PainLavalDataset(BaseDataset):
             if len(raws[key]) > 1:
                 raws[key] = mne.concatenate_raws(raws[key]).load_data()
             elif len(raws[key]) == 1:
-                raws[key] = raws[key][0].load_data(prelaod=True)
+                raws[key] = raws[key][0].load_data(preload=True)
         
           
         # Appliquer les transformations à chaque objet Raw dans raws[1] et raws[2]
