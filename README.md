@@ -34,12 +34,12 @@ All EEG data are provided in BIDS-compliant format, ensuring compatibility with 
   - Example structure:
     ```
     ./data/
-    ├── McGill_05/
-    │   ├── mcgill_05_session_0_epo.fif
-    │   └── mcgill_05_session_1_epo.fif
-    └── Laval_03/
-        ├── laval_03_session_0_epo.fif
-    │   └── laval_03_session_1_epo.fif
+    ├── laval_05/
+    │   ├── laval_05_session_0_epo.fif
+    │   └── laval_05_session_1_epo.fif
+    └── mcgill_03/
+        ├── mcgill_03_session_0_epo.fif
+    │   └── mcgill_03_session_1_epo.fif
     ```
 
 ## Usage
