@@ -35,11 +35,11 @@ All EEG data are provided in BIDS-compliant format, ensuring compatibility with 
     ```
     ./data/
     ├── McGill_05/
-    │   ├── McGill_05_session_0_epo.fif
-    │   └── McGill_05_session_1_epo.fif
+    │   ├── mcgill_05_session_0_epo.fif
+    │   └── mcgill_05_session_1_epo.fif
     └── Laval_03/
-        ├── Laval_03_session_0_epo.fif
-    │   └── Laval_03_session_1_epo.fif
+        ├── laval_03_session_0_epo.fif
+    │   └── laval_03_session_1_epo.fif
     ```
 
 ## Usage
@@ -63,7 +63,7 @@ Model training and evaluation are executed via the `main.py` script, which suppo
 ### 🔧 Basic Usage
 
 ```bash
-python main.py --evaluation EVAL_TYPE --model MODEL_NAME --subjects xxxxx_05 + xxxxxx_03 +.. --data_path "./data" --results_path "./results" --verbose
+python main.py --evaluation EVAL_TYPE --model MODEL_NAME --subjects mcgill_05 + laval_03 +.. --data_path "./data" --results_path "./results" --verbose
 ```
 ℹ️ NB: To include all participants, simply omit the --subjects argument.
 The script will automatically load and evaluate on all available participants in the dataset folder.
@@ -88,7 +88,7 @@ python main.py --evaluation within_session --model tslr --subjects xxxxx_5 xxxxx
 |------------------|-----------------------------------------------------------------------------|
 | `--evaluation`   | Evaluation type: `cross_subject` or `within_session`                        |
 | `--model`        | Model name: `csp`, `mdm`, `tslr`, `shallow`, `deep`, `eegnet`, `conformer`, `GGN` |
-| `--subjects`     | *(Optional)* List of participants to include (e.g., `xxxxx_5 xxxxxx_3`)     |
+| `--subjects`     | *(Optional)* List of participants to include (e.g., `laval_5 mcgill_3`)     |
 | `--data_path`    | Path to EEG dataset directory (default: `./data`)                           |
 | `--results_path` | Path to store output files (default: `./results`)                           |
 | `--verbose`      | Add this flag to enable detailed logs during execution                      |
@@ -107,12 +107,12 @@ Example:
 ```bash
 results/
 ├── deep/
-  └── xxxxx_5/
-│   ├── xxxxx_5_results.json
-│   ├── confusion_matrix_xxxxx_5.png
-│   ├── training_curve_xxxxx_5.png
-    └── xxxxx_5_model.pth
-├── xxxxxx_3/
+  └── laval_5/
+│   ├── laval_5_results.json
+│   ├── confusion_matrix_laval_5.png
+│   ├── training_curve_laval_5.png
+    └── laval_5_model.pth
+├── mcgill_3/
 │   └── ...
 ```
 
