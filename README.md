@@ -34,12 +34,12 @@ All EEG data are provided in BIDS-compliant format, ensuring compatibility with 
   - Example structure:
     ```
     ./data/
-    ├── laval_05/
-    │   ├── laval_05_session_0_epo.fif
-    │   └── laval_05_session_1_epo.fif
-    └── mcgill_03/
-        ├── mcgill_03_session_0_epo.fif
-    │   └── mcgill_03_session_1_epo.fif
+    ├── laval_5/
+    │   ├── laval_5_session_0_epo.fif
+    │   └── laval_5_session_1_epo.fif
+    └── mcgill_3
+        ├── mcgill_3_session_0_epo.fif
+    │   └── mcgill_3_session_1_epo.fif
     ```
 
 ## Usage
@@ -63,7 +63,7 @@ Model training and evaluation are executed via the `main.py` script, which suppo
 ### 🔧 Basic Usage
 
 ```bash
-python main.py --evaluation EVAL_TYPE --model MODEL_NAME --subjects mcgill_05 + laval_03 +.. --data_path "./data" --results_path "./results" --verbose
+python main.py --evaluation EVAL_TYPE --model MODEL_NAME --subjects laval_5 + mcgill_3 +.. --data_path "./data" --results_path "./results" --verbose
 ```
 ℹ️ NB: To include all participants, simply omit the --subjects argument.
 The script will automatically load and evaluate on all available participants in the dataset folder.
@@ -79,7 +79,7 @@ python main.py --evaluation cross_subject --model deep
 **Run within-session evaluation with TSLR on specific participants:**
 
 ```bash
-python main.py --evaluation within_session --model tslr --subjects xxxxx_5 xxxxxx_3
+python main.py --evaluation within_session --model tslr --subjects laval_5 mcgill_3
 ```
 
 ### ⚙️ Arguments
