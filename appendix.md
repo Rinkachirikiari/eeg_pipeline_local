@@ -49,11 +49,23 @@ The ANOVA for within-participant evaluation also indicated a significant effect 
 
 ---
 
-## 5. Pairwise t-test Results - Cross-Participant Evaluation
+## 5. Pairwise t-test Results - Within-Participant Evaluation
 
-The file [`pair_test_results_cross.csv`](./figures/pair_test_results_cross.csv) contains the subject-wise paired t-test results comparing all model combinations in the cross-subject setting.
+<div align="center">
+  <img src="figures/Pair-test Within.png" alt="Pair-test Within" width="500"/>
+</div>
 
-## 5. Validation Loss Evolution: GGN vs Deep4Net
+---
+
+## 6. Pairwise t-test Results - Cross-Participant Evaluation
+
+<div align="center">
+  <img src="figures/Pair-test Cross.png" alt="Pair-test Cross" width="500"/>
+</div>
+
+
+
+## 7. Validation Loss Evolution: GGN vs Deep4Net
 
 <div align="center">
   <img src="figures/Learning Curves.png" alt="Validation Loss GGN vs Deep4Net" width="700"/>
