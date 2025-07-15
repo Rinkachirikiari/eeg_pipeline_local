@@ -55,6 +55,12 @@ The ANOVA for within-participant evaluation also indicated a significant effect 
   <img src="figures/Pair-test Within.png" alt="Pair-test Within" width="500"/>
 </div>
 
+**Interpretation:** 
+To assess the statistical significance of performance differences between models in the within-subject setting, we conducted pairwise paired t-tests across 108 subjects. For each model pair, we compared test accuracies obtained from the same subjects to control for inter-subject variability. A total of 28 comparisons were made across 8 models.
+
+The results reveal several statistically significant differences ($p < 0.05$). For instance, shallow architectures significantly outperformed EEGNet ($t = -16.92$, $p < 0.0001$), and GGN consistently outperformed all other baselines, including conformer ($t = -21.80$, $p < 0.0001$) and MDM ($t = -42.23$, $p < 0.0001$). In contrast, no significant difference was observed between EEGNet and DeepNet ($t = -0.55$, $p = 0.58$), or between shallow and MDM ($t = -2.09$, $p = 0.038$), although the latter was marginally significant.
+
+These tests support the robustness of certain architectures (e.g., GGN, shallow) and confirm that model differences observed in average performance are also statistically grounded across subjects.
 ---
 
 ## 6. Pairwise t-test Results - Cross-Participant Evaluation
@@ -62,6 +68,14 @@ The ANOVA for within-participant evaluation also indicated a significant effect 
 <div align="center">
   <img src="figures/Pair-test Cross.png" alt="Pair-test Cross" width="500"/>
 </div>
+
+\subsection*{Paired t-test analysis (Cross-Subject setting)}
+
+**Interpretation:** 
+The results confirm that many differences between models are highly significant ($p < 0.001$). For instance, GGN significantly outperformed models like TSLR ($t = 13.49$, $p < 0.0001$) and MDM ($t = 14.75$, $p < 0.0001$). However, no significant difference was found between GGN and DeepNet ($t = -0.39$, $p = 0.70$), suggesting that these two models perform comparably across subjects.
+
+This result is particularly notable, as DeepNet appears to be the only architecture matching GGN’s performance in a statistically indistinguishable way, despite GGN's consistent superiority over other baselines.
+
 
 
 
