@@ -69,8 +69,6 @@ These tests support the robustness of certain architectures (e.g., GGN, shallow)
   <img src="figures/Pair-test Cross.png" alt="Pair-test Cross" width="500"/>
 </div>
 
-\subsection*{Paired t-test analysis (Cross-Subject setting)}
-
 **Interpretation:** 
 The results confirm that many differences between models are highly significant ($p < 0.001$). For instance, GGN significantly outperformed models like TSLR ($t = 13.49$, $p < 0.0001$) and MDM ($t = 14.75$, $p < 0.0001$). However, no significant difference was found between GGN and DeepNet ($t = -0.39$, $p = 0.70$), suggesting that these two models perform comparably across subjects.
 
