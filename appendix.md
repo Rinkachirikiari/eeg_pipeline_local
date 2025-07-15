@@ -70,8 +70,9 @@ The results reveal several statistically significant differences ($p < 0.05$). F
 
 **Interpretation:** 
 The results confirm that many differences between models are highly significant ($p < 0.001$). For instance, GGN significantly outperformed models like TSLR ($t = 13.49$, $p < 0.0001$) and MDM ($t = 14.75$, $p < 0.0001$). However, no significant difference was found between GGN and DeepNet ($t = -0.39$, $p = 0.70$), suggesting that these two models perform comparably across subjects.
-
 This result is particularly notable, as DeepNet appears to be the only architecture matching GGN’s performance in a statistically indistinguishable way, despite GGN's consistent superiority over other baselines.
+
+The lack of a significant difference between GGN and DeepNet in the cross-subject analysis (despite clear differences in the within-subject setting) may reflect variability in subject-level generalization rather than within-subject consistency.
 
 ---
 
