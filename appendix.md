@@ -60,7 +60,6 @@ To assess the statistical significance of performance differences between models
 
 The results reveal several statistically significant differences ($p < 0.05$). For instance, shallow architectures significantly outperformed EEGNet ($t = -16.92$, $p < 0.0001$), and GGN consistently outperformed all other baselines, including conformer ($t = -21.80$, $p < 0.0001$) and MDM ($t = -42.23$, $p < 0.0001$). In contrast, no significant difference was observed between EEGNet and DeepNet ($t = -0.55$, $p = 0.58$), or between shallow and MDM ($t = -2.09$, $p = 0.038$), although the latter was marginally significant.
 
-These tests support the robustness of certain architectures (e.g., GGN, shallow) and confirm that model differences observed in average performance are also statistically grounded across subjects.
 ---
 
 ## 6. Pairwise t-test Results - Cross-Participant Evaluation
@@ -74,8 +73,7 @@ The results confirm that many differences between models are highly significant 
 
 This result is particularly notable, as DeepNet appears to be the only architecture matching GGN’s performance in a statistically indistinguishable way, despite GGN's consistent superiority over other baselines.
 
-
-
+---
 
 ## 7. Validation Loss Evolution: GGN vs Deep4Net
 
